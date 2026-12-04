@@ -1,11 +1,11 @@
 ---
 id: event-registrations.panel.configure
 title: Abrir las inscripciones de un evento
-summary: Habilita las inscripciones de un evento y decide sus plazas, su lista de espera, sus fechas, si se revisan a mano, si son solo para socios y el mensaje del correo de confirmación.
+summary: Habilita las inscripciones de un evento y decide sus plazas, su lista de espera, sus fechas, si se revisan a mano, si son solo para socios, el mensaje del correo de confirmación y a qué dirección avisar de cada inscripción.
 category: activities
 audience: panel
 order: 160
-keywords: [habilitar inscripciones, abrir inscripciones, activar inscripciones, configurar inscripciones, plazas, aforo, máximo de participantes, lista de espera, fecha de apertura, fecha de cierre, fecha límite de cancelación, confirmación manual, revisar inscripciones, solo socios, cerrar inscripciones, mensaje de confirmación, correo de confirmación, mensaje propio]
+keywords: [email de notificación, correo a la organización, aviso de inscripción, habilitar inscripciones, abrir inscripciones, activar inscripciones, configurar inscripciones, plazas, aforo, máximo de participantes, lista de espera, fecha de apertura, fecha de cierre, fecha límite de cancelación, confirmación manual, revisar inscripciones, solo socios, cerrar inscripciones, mensaje de confirmación, correo de confirmación, mensaje propio]
 related: [event-registrations.panel.overview, event-registrations.panel.manage-registrations, event-registrations.panel.settings, core.panel.manage-events, core.panel.association-role]
 conditions:
   permissions:
@@ -55,6 +55,14 @@ En **Notificaciones** puedes escribir un **Mensaje de confirmación**, por ejemp
 - Vacío, el correo sale como siempre.
 - Los correos que ya se han enviado no cambian. Si editas el mensaje, el nuevo se usa desde la siguiente plaza que se confirme.
 - Los correos de confirmación se pueden desactivar en los ajustes del módulo; en ese caso el mensaje no se envía.
+
+## Email de notificación
+
+En **Notificaciones**, el **Email de notificación** recibe un correo cada vez que alguien se inscribe en el evento: dice quién es, con su nombre público y su email, y el estado de su inscripción (confirmada, pendiente o en lista de espera, con su puesto). Sirve para cualquier dirección, por ejemplo la de quien organiza el evento o un buzón compartido de la organización.
+
+- El correo no enlaza al panel, porque la dirección puede ser de alguien que no entra en él. La lista completa está en la pestaña **Inscripciones**.
+- Vacío, no se envía nada. Quien gestiona las inscripciones en el panel recibe igualmente el aviso de la campana, que lleva a esa pestaña.
+- No sale para eventos que ya han terminado.
 
 ## Cerrar o quitar las inscripciones
 
