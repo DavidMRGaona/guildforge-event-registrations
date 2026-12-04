@@ -125,7 +125,7 @@ return [
         'members_only_help' => 'Solo pueden inscribirse los socios: los usuarios con el rol de socio elegido en Configuración del sitio → Autenticación.',
         'notifications' => 'Notificaciones',
         'notification_email' => 'Email de notificación',
-        'notification_email_help' => 'Recibe una notificación cuando alguien se inscribe al evento',
+        'notification_email_help' => 'Recibe un correo cada vez que alguien se inscribe, con su nombre, su email y el estado de la inscripción. El correo no enlaza al panel.',
         'confirmation_message' => 'Mensaje de confirmación',
         'confirmation_message_help' => 'Se añade al correo que recibe quien consigue plaza (confirmación, inscripción confirmada o salto desde la lista de espera). Solo texto, hasta 500 caracteres.',
         'save' => 'Guardar configuración',
@@ -263,7 +263,6 @@ return [
         'admin_registration_state' => 'Estado de la inscripción: **:state**',
         'admin_waiting_list_position' => 'Posición en lista de espera: **:position**',
         'admin_requires_confirmation' => 'Esta inscripción requiere confirmación manual.',
-        'admin_view_registrations' => 'Ver inscripciones',
 
         // Reminder email
         'reminder_subject' => 'Recordatorio: :event, :date',

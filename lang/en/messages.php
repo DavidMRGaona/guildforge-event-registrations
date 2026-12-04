@@ -125,7 +125,7 @@ return [
         'members_only_help' => 'Only association members can register: users holding the association member role chosen in Site Settings → Authentication.',
         'notifications' => 'Notifications',
         'notification_email' => 'Notification email',
-        'notification_email_help' => 'Receive a notification when someone registers for this event',
+        'notification_email_help' => 'Receives an email each time someone registers, with their name, their email and the registration status. The email does not link to the panel.',
         'confirmation_message' => 'Confirmation message',
         'confirmation_message_help' => 'Added to the email sent to whoever gets a spot (confirmation, confirmed sign-up or promotion from the waiting list). Plain text, up to 500 characters.',
         'save' => 'Save configuration',
@@ -263,7 +263,6 @@ return [
         'admin_registration_state' => 'Registration state: **:state**',
         'admin_waiting_list_position' => 'Waiting list position: **:position**',
         'admin_requires_confirmation' => 'This registration requires manual confirmation.',
-        'admin_view_registrations' => 'View registrations',
 
         // Reminder email
         'reminder_subject' => 'Reminder: :event, :date',

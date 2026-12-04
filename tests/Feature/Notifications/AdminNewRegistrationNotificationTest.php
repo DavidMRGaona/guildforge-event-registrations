@@ -4,52 +4,81 @@ declare(strict_types=1);
 
 namespace Modules\EventRegistrations\Tests\Feature\Notifications;
 
-use App\Filament\Resources\EventResource\Pages\EditEvent;
 use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
-use Filament\Facades\Filament;
-use Livewire\Livewire;
+use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Notifications\Messages\MailMessage;
 use Modules\EventRegistrations\Domain\Entities\EventRegistration;
 use Modules\EventRegistrations\Domain\Enums\RegistrationState;
 use Modules\EventRegistrations\Domain\ValueObjects\EventRegistrationId;
-use Modules\EventRegistrations\Filament\RelationManagers\RegistrationConfigRelationManager;
-use Modules\EventRegistrations\Filament\RelationManagers\RegistrationsRelationManager;
-use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Models\EventRegistrationConfigModel;
 use Modules\EventRegistrations\Notifications\AdminNewRegistrationNotification;
 use Tests\Support\Modules\ModuleTestCase;
 
+/**
+ * The notice to the address typed in «Email de notificación» (event-registrations#140). The address
+ * may belong to anybody, often an organiser without panel access, so the email never links to the
+ * panel and names the registrant as the site does.
+ */
 final class AdminNewRegistrationNotificationTest extends ModuleTestCase
 {
     protected ?string $moduleName = 'event-registrations';
 
     protected bool $autoEnableModule = true;
 
-    public function test_the_link_opens_the_registrations_tab_of_the_event(): void
+    public function test_the_email_has_no_button_or_link_to_the_panel(): void
     {
-        $admin = UserModel::factory()->admin()->create();
+        $registrant = UserModel::factory()->create();
+        $mail = $this->mailFor($registrant);
+
+        $this->assertNull($mail->actionText);
+        $this->assertNull($mail->actionUrl);
+        $this->assertStringNotContainsString('/admin', (string) $mail->render());
+    }
+
+    public function test_the_registrant_is_named_by_their_public_name(): void
+    {
+        $registrant = UserModel::factory()->create(['name' => 'Account Name', 'display_name' => 'Public Name']);
+        $notification = $this->notificationFor($registrant);
+
+        $body = implode("\n", $notification->toMail($this->mailbox())->introLines);
+
+        $this->assertStringContainsString('Public Name', $body);
+        $this->assertStringNotContainsString('Account Name', $body);
+        $this->assertSame('Public Name', $notification->toArray($this->mailbox())['user_name']);
+    }
+
+    public function test_the_account_name_stands_in_when_there_is_no_public_name(): void
+    {
+        $registrant = UserModel::factory()->create(['name' => 'Account Name', 'display_name' => null]);
+
+        $body = implode("\n", $this->mailFor($registrant)->introLines);
+
+        $this->assertStringContainsString('Account Name', $body);
+    }
+
+    private function mailFor(UserModel $registrant): MailMessage
+    {
+        return $this->notificationFor($registrant)->toMail($this->mailbox());
+    }
+
+    private function notificationFor(UserModel $registrant): AdminNewRegistrationNotification
+    {
         $event = EventModel::factory()->create();
-        EventRegistrationConfigModel::create(['event_id' => $event->id, 'registration_enabled' => true]);
-        $registration = new EventRegistration(
-            id: EventRegistrationId::generate(),
-            eventId: $event->id,
-            userId: $admin->id,
-            state: RegistrationState::Pending,
+
+        return new AdminNewRegistrationNotification(
+            $event,
+            new EventRegistration(
+                id: EventRegistrationId::generate(),
+                eventId: $event->id,
+                userId: $registrant->id,
+                state: RegistrationState::Confirmed,
+            ),
+            $registrant,
         );
+    }
 
-        $url = (string) (new AdminNewRegistrationNotification($event, $registration, $admin))->toMail($admin)->actionUrl;
-        parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
-
-        // The panel finds events by slug: the link must carry it, not the id
-        if (preg_match('~/admin/events/([^/]+)/edit$~', (string) parse_url($url, PHP_URL_PATH), $path) !== 1) {
-            $this->fail("The link does not open an event: {$url}");
-        }
-        $this->assertSame($event->slug, $path[1]);
-
-        $this->actingAs($admin);
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
-        Livewire::withQueryParams($query)
-            ->test(EditEvent::class, ['record' => $path[1]])
-            ->assertSeeLivewire(RegistrationsRelationManager::class) // @phpstan-ignore method.notFound (resolved at runtime by Testable::__call)
-            ->assertDontSeeLivewire(RegistrationConfigRelationManager::class);
+    private function mailbox(): AnonymousNotifiable
+    {
+        return (new AnonymousNotifiable)->route('mail', 'organisers@example.test');
     }
 }
