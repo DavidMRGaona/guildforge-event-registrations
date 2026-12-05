@@ -15,6 +15,7 @@ use App\Infrastructure\Authorization\Services\PermissionHolderFinder;
 use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use DateTimeImmutable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\EventRegistrations\Domain\Enums\RegistrationState;
 use Modules\EventRegistrations\Domain\Services\Clock;
@@ -73,8 +74,24 @@ final readonly class EventSurveySubjectSource implements SurveySubjectSourceInte
                 new SurveySubjectAttributeDTO('members_only', __('event-registrations::messages.surveys.attributes.members_only'), (bool) $config?->members_only),
             ],
             url: route('events.show', $event->slug),
-            status: $endsAt <= $this->timezone->toStorage($this->clock->now()) ? SurveySubjectStatus::Ended : SurveySubjectStatus::Active,
+            status: $this->hasEnded($event, $endsAt) ? SurveySubjectStatus::Ended : SurveySubjectStatus::Active,
         );
+    }
+
+    /**
+     * Its end passed and surveys were told (EndedEventAnnouncer, hourly), or nobody would be:
+     * without confirmed registrations it is never announced. Until it is announced, what its
+     * organizers prepare waits for that end, as with any subject whose end is announced as it
+     * happens (DavidMRGaona/guildforge-surveys#160).
+     */
+    private function hasEnded(EventModel $event, DateTimeImmutable $endsAt): bool
+    {
+        if ($endsAt > $this->timezone->toStorage($this->clock->now())) {
+            return false;
+        }
+
+        return DB::table(EndedEventAnnouncer::TABLE)->where('event_id', $event->id)->exists()
+            || ! EventRegistrationModel::query()->where('event_id', $event->id)->where('state', RegistrationState::Confirmed->value)->exists();
     }
 
     public function audience(string $subjectId): SurveyAudienceDTO

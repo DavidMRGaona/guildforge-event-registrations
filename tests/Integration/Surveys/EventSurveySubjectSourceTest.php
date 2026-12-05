@@ -8,12 +8,15 @@ use App\Application\Surveys\DTOs\SurveyAudienceDTO;
 use App\Application\Surveys\DTOs\SurveySubjectDTO;
 use App\Application\Surveys\Enums\SurveySubjectStatus;
 use App\Application\Surveys\Services\SurveySubjectSourceRegistryInterface;
+use App\Domain\Surveys\Events\SurveySubjectEnded;
 use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use DateTimeImmutable;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Str;
 use Modules\EventRegistrations\Domain\Enums\RegistrationState;
 use Modules\EventRegistrations\Domain\Services\Clock;
+use Modules\EventRegistrations\Infrastructure\Surveys\EndedEventAnnouncer;
 use Modules\EventRegistrations\Infrastructure\Surveys\EventSurveySubjectSource;
 use Modules\EventRegistrations\Tests\Support\BuildsSurveyableEvents;
 use Modules\EventRegistrations\Tests\Support\FixedClock;
@@ -77,6 +80,37 @@ final class EventSurveySubjectSourceTest extends ModuleTestCase
 
         $this->assertSame(SurveySubjectStatus::Active, $this->source()->find($running->id)?->status);
         $this->assertSame(SurveySubjectStatus::Ended, $this->source()->find($ended->id)?->status);
+    }
+
+    public function test_an_ended_event_with_people_to_ask_ends_for_surveys_once_announced(): void
+    {
+        // Its end reaches surveys with the hourly announcement: until then preparing its survey
+        // waits for that end, as with tables and tournaments (DavidMRGaona/guildforge-surveys#160)
+        Event::fake([SurveySubjectEnded::class]);
+        $ended = $this->surveyableEvent('2030-01-05T10:00:00+00:00', '2030-01-05T12:00:00+00:00');
+        $this->registrant($ended);
+
+        $before = $this->source()->find($ended->id);
+        $this->assertInstanceOf(SurveySubjectDTO::class, $before);
+        $this->assertSame(SurveySubjectStatus::Active, $before->status);
+
+        $this->app->make(EndedEventAnnouncer::class)->announce();
+
+        $after = $this->source()->find($ended->id);
+        $this->assertInstanceOf(SurveySubjectDTO::class, $after);
+        $this->assertSame(SurveySubjectStatus::Ended, $after->status);
+    }
+
+    public function test_an_event_announced_and_later_moved_ahead_is_active_again(): void
+    {
+        Event::fake([SurveySubjectEnded::class]);
+        $event = $this->surveyableEvent('2030-01-05T10:00:00+00:00', '2030-01-05T12:00:00+00:00');
+        $this->registrant($event);
+        $this->app->make(EndedEventAnnouncer::class)->announce();
+
+        $event->update(['end_date' => new DateTimeImmutable('2030-01-06T12:00:00+00:00')]);
+
+        $this->assertSame(SurveySubjectStatus::Active, $this->source()->find($event->id)?->status);
     }
 
     public function test_find_ignores_unpublished_events_events_without_registrations_and_unknown_ids(): void
