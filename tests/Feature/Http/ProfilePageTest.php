@@ -53,7 +53,7 @@ final class ProfilePageTest extends ModuleTestCase
             'slot' => 'event-detail-actions',
             'component' => 'components/EventSurveyLinks.vue',
             'module' => 'event-registrations',
-            'order' => 10,
+            'order' => 30,
             'props' => [],
             'dataKeys' => ['event'],
         ]], $this->registrationsOf('event-registrations', $slots['event-detail-actions'] ?? []));

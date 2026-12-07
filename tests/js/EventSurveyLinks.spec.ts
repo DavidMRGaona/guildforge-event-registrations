@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import EventSurveyLinks from '../../resources/js/components/EventSurveyLinks.vue';
 import type { EventSurveyLinks as Links } from '../../resources/js/types/registration';
+import { buttonClasses } from '@/utils/buttonClasses';
 import { page } from './support/page';
 
 function links(overrides: Partial<Links> = {}): Links {
@@ -64,5 +65,34 @@ describe('EventSurveyLinks help link', () => {
 
         expect(wrapper.find('[data-testid="survey-links"]').exists()).toBe(true);
         expect(wrapper.find('[data-testid="help-link"]').exists()).toBe(false);
+    });
+});
+
+describe('EventSurveyLinks beside the event', () => {
+    // The event page spaces its actions; each one looks like the core's buttons (core#893)
+    it('brings no outer margin of its own', async () => {
+        const wrapper = await mountWith(links());
+
+        const row = wrapper.get('[data-testid="survey-links"]');
+        expect(row.classes().some((name) => /^m[tby]?-/.test(name))).toBe(false);
+    });
+
+    it('draws answering as the primary button and the rest as outline ones, full width', async () => {
+        const wrapper = await mountWith(
+            links({
+                manageUrl: '/encuestas/gestionar',
+                surveys: [
+                    { title: 'Valoración', url: '/encuestas/1', action: 'respond' },
+                    { title: 'Fechas', url: '/encuestas/2', action: 'view_results' },
+                ],
+            })
+        );
+
+        const classesOf = (href: string): string[] => wrapper.get(`a[href="${href}"]`).classes();
+        const outline = buttonClasses({ variant: 'outline', size: 'sm', block: true }).split(' ');
+        const primary = buttonClasses({ variant: 'primary', size: 'sm', block: true }).split(' ');
+        expect(classesOf('/encuestas/1')).toEqual(expect.arrayContaining(primary));
+        expect(classesOf('/encuestas/2')).toEqual(expect.arrayContaining(outline));
+        expect(classesOf('/encuestas/gestionar')).toEqual(expect.arrayContaining(outline));
     });
 });

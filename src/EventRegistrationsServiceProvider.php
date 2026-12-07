@@ -541,12 +541,13 @@ final class EventRegistrationsServiceProvider extends ModuleServiceProvider
                 props: [],
                 dataKeys: ['event'],
             ),
-            // Links to the event's surveys, below the registration button (empty without a surveys module)
+            // Links to the event's surveys, after the registration button and what other modules
+            // put beside it (game tables 10 and 20, tournament 20); empty without a surveys module
             new SlotRegistrationDTO(
                 slot: 'event-detail-actions',
                 component: 'components/EventSurveyLinks.vue',
                 module: $this->moduleName(),
-                order: 10,
+                order: 30,
                 props: [],
                 dataKeys: ['event'],
             ),
