@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { usePage } from '@inertiajs/vue3';
 import HelpLink from '@/components/knowledge/HelpLink.vue';
+import { buttonClasses } from '@/utils/buttonClasses';
 import type { EventSurveyLinks } from '../types/registration';
 
 interface EventProp {
@@ -19,6 +20,11 @@ const page = usePage();
 const { t } = useI18n();
 
 const links = ref<EventSurveyLinks | null>(null);
+
+// Beside the event, actions look like the core's buttons and fill the column (core#893): answering
+// is the one call to action, managing and results are secondary
+const secondaryClasses = buttonClasses({ variant: 'outline', size: 'sm', block: true });
+const respondClasses = buttonClasses({ variant: 'primary', size: 'sm', block: true });
 
 const isAuthenticated = computed(() => {
     const auth = page.props.auth as { user: unknown } | undefined;
@@ -46,26 +52,19 @@ onMounted(async () => {
 
 <template>
     <!-- Plain links: the surveys' pages belong to another module. The help on these surveys
-         sits beside the links, not on a line of its own, so it reads as theirs -->
-    <div v-if="links" data-testid="survey-links" class="mt-3 flex items-center gap-2">
+         sits beside the links, not on a line of its own, so it reads as theirs. No outer margin:
+         the event page spaces the actions -->
+    <div v-if="links" data-testid="survey-links" class="flex items-center gap-2">
         <div data-testid="survey-link-list" class="flex min-w-0 flex-1 flex-col gap-2">
-            <a
-                v-if="links.manageUrl"
-                :href="links.manageUrl"
-                class="inline-flex min-h-[44px] items-center justify-center rounded-md border border-default px-4 py-2 text-sm font-medium text-base-primary transition-colors hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 focus:ring-offset-surface"
-            >
+            <a v-if="links.manageUrl" :href="links.manageUrl" :class="secondaryClasses">
                 {{ t('eventRegistrationsSurveys.manage') }}
             </a>
             <a
                 v-for="survey in links.surveys"
                 :key="survey.url"
                 :href="survey.url"
-                class="inline-flex min-h-[44px] items-center justify-center rounded-md px-4 py-2 text-center text-sm font-medium break-words transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 focus:ring-offset-surface"
-                :class="
-                    survey.action === 'respond'
-                        ? 'bg-primary text-white hover:bg-primary-700'
-                        : 'border border-default text-base-primary hover:bg-muted'
-                "
+                class="text-center break-words"
+                :class="survey.action === 'respond' ? respondClasses : secondaryClasses"
             >
                 {{
                     survey.action === 'respond'
