@@ -78,7 +78,7 @@ final class UsageEventsTest extends ModuleTestCase
 
     public function test_an_event_without_limit_omits_the_capacity_bucket(): void
     {
-        $eventId = $this->eventWithConfig(membersOnly: false, requiresPayment: true);
+        $eventId = $this->eventWithConfig(requiresPayment: true, membersOnly: false);
 
         $this->service->register(new RegisterToEventDTO(eventId: $eventId, userId: $this->newUser()));
 
@@ -166,7 +166,7 @@ final class UsageEventsTest extends ModuleTestCase
         $this->service->reject($confirmed->id()->value);
 
         $this->usage->assertRecorded('event-registrations.registration.promoted', ['trigger' => 'rejection']);
-        $this->usage->assertRecorded('event-registrations.registration.confirmed', null);
+        $this->usage->assertRecorded('event-registrations.registration.confirmed');
         $this->usage->assertNotRecorded('event-registrations.registration.cancelled');
         $this->usage->assertNothingUndeclared();
     }
