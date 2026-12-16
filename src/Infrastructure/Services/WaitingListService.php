@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Event;
 use Modules\EventRegistrations\Application\DTOs\EventRegistrationResponseDTO;
 use Modules\EventRegistrations\Application\Services\WaitingListServiceInterface;
 use Modules\EventRegistrations\Domain\Entities\EventRegistration;
+use Modules\EventRegistrations\Domain\Entities\EventRegistrationConfig;
 use Modules\EventRegistrations\Domain\Enums\ConfirmationSource;
 use Modules\EventRegistrations\Domain\Enums\PromotionTrigger;
 use Modules\EventRegistrations\Domain\Enums\RegistrationState;
@@ -37,6 +38,7 @@ final readonly class WaitingListService implements WaitingListServiceInterface
         string $userId,
         array $formData = [],
         ?EventRegistration $existingRegistration = null,
+        ?EventRegistrationConfig $config = null,
     ): EventRegistrationResponseDTO {
         $position = $this->registrationRepository->getNextWaitingListPosition($eventId);
 
@@ -68,7 +70,7 @@ final readonly class WaitingListService implements WaitingListServiceInterface
         ));
 
         // Only the web gets here: the staff moves people with moveToWaitingList()
-        $this->usage->waitlisted($this->configRepository->findByEventOrDefault($eventId));
+        $this->usage->waitlisted($config);
 
         return EventRegistrationResponseDTO::fromEntity($registration);
     }
@@ -78,12 +80,14 @@ final readonly class WaitingListService implements WaitingListServiceInterface
         ?string $excludeRegistrationId = null,
         PromotionTrigger $trigger = PromotionTrigger::StaffChange,
     ): ?EventRegistrationResponseDTO {
+        $config = $this->configRepository->findByEventOrDefault($eventId);
+
         // Nobody is promoted once the event has started, whoever freed the spot
-        if ($this->configRepository->findByEventOrDefault($eventId)->hasEventStarted($this->clock->now())) {
+        if ($config->hasEventStarted($this->clock->now())) {
             return null;
         }
 
-        return $this->promoteFirstInWaitingList($eventId, $excludeRegistrationId, $trigger);
+        return $this->promoteFirstInWaitingList($eventId, $excludeRegistrationId, $trigger, $config);
     }
 
     public function fillFreeSpots(
@@ -117,7 +121,7 @@ final readonly class WaitingListService implements WaitingListServiceInterface
             $promoted < $rounds
             && ($maxParticipants === null || $this->registrationRepository->countConfirmedByEvent($eventId) < $maxParticipants)
         ) {
-            if (! $this->promoteFirstInWaitingList($eventId, $excludeRegistrationId, $trigger) instanceof EventRegistrationResponseDTO) {
+            if (! $this->promoteFirstInWaitingList($eventId, $excludeRegistrationId, $trigger, $config) instanceof EventRegistrationResponseDTO) {
                 break;
             }
 
@@ -127,8 +131,12 @@ final readonly class WaitingListService implements WaitingListServiceInterface
         return $promoted;
     }
 
-    private function promoteFirstInWaitingList(string $eventId, ?string $excludeRegistrationId, PromotionTrigger $trigger): ?EventRegistrationResponseDTO
-    {
+    private function promoteFirstInWaitingList(
+        string $eventId,
+        ?string $excludeRegistrationId,
+        PromotionTrigger $trigger,
+        EventRegistrationConfig $config,
+    ): ?EventRegistrationResponseDTO {
         $registration = $this->registrationRepository->findFirstInWaitingList($eventId, $excludeRegistrationId);
 
         if (! $registration instanceof EventRegistration) {
@@ -161,7 +169,7 @@ final readonly class WaitingListService implements WaitingListServiceInterface
 
         // One counts the promotion, the other the confirmation: both are meant
         $this->usage->promoted($trigger);
-        $this->usage->confirmed($this->configRepository->findByEventOrDefault($eventId), ConfirmationSource::WaitingListPromotion);
+        $this->usage->confirmed($config, ConfirmationSource::WaitingListPromotion);
 
         return EventRegistrationResponseDTO::fromEntity($registration);
     }

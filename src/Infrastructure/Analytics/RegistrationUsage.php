@@ -75,27 +75,41 @@ final readonly class RegistrationUsage
 
     public function confirmed(EventRegistrationConfig $config, ConfirmationSource $source): void
     {
-        $this->usage->record(self::CONFIRMED, ['source' => $source, ...$this->configProperties($config)]);
+        $this->safely(fn () => $this->usage->record(self::CONFIRMED, ['source' => $source, ...$this->configProperties($config)]));
     }
 
     public function requested(EventRegistrationConfig $config): void
     {
-        $this->usage->record(self::REQUESTED, $this->configProperties($config));
+        $this->safely(fn () => $this->usage->record(self::REQUESTED, $this->configProperties($config)));
     }
 
-    public function waitlisted(EventRegistrationConfig $config): void
+    public function waitlisted(?EventRegistrationConfig $config): void
     {
-        $this->usage->record(self::WAITLISTED, $this->capacityProperties($config));
+        $this->safely(fn () => $config instanceof EventRegistrationConfig
+            ? $this->usage->record(self::WAITLISTED, $this->capacityProperties($config))
+            : null);
     }
 
     public function promoted(PromotionTrigger $trigger): void
     {
-        $this->usage->record(self::PROMOTED, ['trigger' => $trigger]);
+        $this->safely(fn () => $this->usage->record(self::PROMOTED, ['trigger' => $trigger]));
     }
 
     public function cancelled(RegistrationState $previousState): void
     {
-        $this->usage->record(self::CANCELLED, ['previous_state' => $previousState]);
+        $this->safely(fn () => $this->usage->record(self::CANCELLED, ['previous_state' => $previousState]));
+    }
+
+    /**
+     * Counting never costs the action it counts.
+     */
+    private function safely(callable $record): void
+    {
+        try {
+            $record();
+        } catch (\Throwable) {
+            // Nothing to report: the analytics are best effort
+        }
     }
 
     /**

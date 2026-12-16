@@ -9,6 +9,8 @@ use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Illuminate\Support\Facades\Notification;
 use Modules\EventRegistrations\Application\DTOs\RegisterToEventDTO;
 use Modules\EventRegistrations\Application\Services\EventRegistrationServiceInterface;
+use Modules\EventRegistrations\Application\Services\MembershipCheckerInterface;
+use Modules\EventRegistrations\Application\Services\WaitingListServiceInterface;
 use Modules\EventRegistrations\Domain\Entities\EventRegistration;
 use Modules\EventRegistrations\Domain\Entities\EventRegistrationConfig;
 use Modules\EventRegistrations\Domain\Enums\RegistrationState;
@@ -209,6 +211,57 @@ final class UsageEventsTest extends ModuleTestCase
         $this->service->reject($third->id()->value);
 
         $this->usage->assertNothingRecorded();
+    }
+
+    public function test_a_members_only_event_reports_it(): void
+    {
+        $eventId = $this->eventWithConfig(membersOnly: true);
+        $this->app->instance(MembershipCheckerInterface::class, new class implements MembershipCheckerInterface
+        {
+            public function isMember(string $userId): bool
+            {
+                return true;
+            }
+        });
+
+        $this->app->make(EventRegistrationServiceInterface::class)
+            ->register(new RegisterToEventDTO(eventId: $eventId, userId: $this->newUser()));
+
+        $this->usage->assertRecorded('event-registrations.registration.confirmed', [
+            'source' => 'registration',
+            'members_only' => true,
+            'requires_confirmation' => false,
+            'requires_payment' => false,
+            'limited' => false,
+        ]);
+    }
+
+    public function test_leaving_the_waiting_list_counts_a_cancellation_and_no_promotion(): void
+    {
+        $eventId = $this->eventWithConfig(maxParticipants: 1);
+        $this->save($eventId, RegistrationState::Confirmed);
+        $waiting = $this->save($eventId, RegistrationState::WaitingList, position: 1);
+
+        $this->service->cancel($eventId, $waiting->userId());
+
+        $this->usage->assertRecorded('event-registrations.registration.cancelled', ['previous_state' => 'waiting_list']);
+        $this->usage->assertNotRecorded('event-registrations.registration.promoted');
+        $this->usage->assertNothingUndeclared();
+    }
+
+    public function test_the_panels_changes_promote_as_staff_changes_and_record_nothing_web_only(): void
+    {
+        $eventId = $this->eventWithConfig(maxParticipants: 1);
+        $this->save($eventId, RegistrationState::WaitingList, position: 1);
+
+        // What the registrations list calls after editing or deleting a row (single or bulk)
+        $this->app->make(WaitingListServiceInterface::class)->fillFreeSpots($eventId);
+
+        $this->usage->assertRecorded('event-registrations.registration.promoted', ['trigger' => 'staff_change']);
+        $this->usage->assertNotRecorded('event-registrations.registration.requested');
+        $this->usage->assertNotRecorded('event-registrations.registration.waitlisted');
+        $this->usage->assertNotRecorded('event-registrations.registration.cancelled');
+        $this->usage->assertNothingUndeclared();
     }
 
     private function newUser(): string

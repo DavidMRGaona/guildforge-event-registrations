@@ -6,6 +6,7 @@ namespace Modules\EventRegistrations\Application\Services;
 
 use Modules\EventRegistrations\Application\DTOs\EventRegistrationResponseDTO;
 use Modules\EventRegistrations\Domain\Entities\EventRegistration;
+use Modules\EventRegistrations\Domain\Entities\EventRegistrationConfig;
 use Modules\EventRegistrations\Domain\Enums\PromotionTrigger;
 
 interface WaitingListServiceInterface
@@ -15,12 +16,14 @@ interface WaitingListServiceInterface
      *
      * @param  array<string, mixed>  $formData
      * @param  EventRegistration|null  $existingRegistration  Optional existing cancelled registration to reactivate
+     * @param  EventRegistrationConfig|null  $config  The event's config when the caller already holds it (usage analytics only)
      */
     public function addToWaitingList(
         string $eventId,
         string $userId,
         array $formData = [],
         ?EventRegistration $existingRegistration = null,
+        ?EventRegistrationConfig $config = null,
     ): EventRegistrationResponseDTO;
 
     /**
