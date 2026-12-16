@@ -6,6 +6,7 @@ namespace Modules\EventRegistrations\Application\Services;
 
 use Modules\EventRegistrations\Application\DTOs\EventRegistrationResponseDTO;
 use Modules\EventRegistrations\Domain\Entities\EventRegistration;
+use Modules\EventRegistrations\Domain\Enums\PromotionTrigger;
 
 interface WaitingListServiceInterface
 {
@@ -26,19 +27,29 @@ interface WaitingListServiceInterface
      * Promote the next user from waiting list to confirmed, skipping $excludeRegistrationId.
      * Promotes one person with no capacity check: callers that react to a freed spot
      * use fillFreeSpots(), the capacity-aware entry point, which checks the free spots first.
-     * Promotes nobody (returns null) once the event has started.
+     * Promotes nobody (returns null) once the event has started. $trigger says what freed the spot,
+     * for the usage analytics only.
      */
-    public function promoteNext(string $eventId, ?string $excludeRegistrationId = null): ?EventRegistrationResponseDTO;
+    public function promoteNext(
+        string $eventId,
+        ?string $excludeRegistrationId = null,
+        PromotionTrigger $trigger = PromotionTrigger::StaffChange,
+    ): ?EventRegistrationResponseDTO;
 
     /**
      * Promote from the waiting list until the free confirmed spots are filled, before the event
      * starts only. Called whenever a confirmed spot may have been freed, by a user or by the staff.
+     * $trigger says what freed the spot, for the usage analytics only.
      * $excludeRegistrationId is never promoted (a registration the staff has just moved there).
      * It always renumbers the waiting list afterwards, even when nobody was promoted.
      *
      * @return int How many registrations were promoted
      */
-    public function fillFreeSpots(string $eventId, ?string $excludeRegistrationId = null): int;
+    public function fillFreeSpots(
+        string $eventId,
+        ?string $excludeRegistrationId = null,
+        PromotionTrigger $trigger = PromotionTrigger::StaffChange,
+    ): int;
 
     /**
      * Get a user's position in the waiting list.

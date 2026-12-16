@@ -19,7 +19,7 @@ Inscripciones a los eventos de GuildForge: aforo, lista de espera con promoción
 
 ## Requisitos
 
-- GuildForge core `^3.98` (clases de botón del core en los enlaces a las encuestas de la ficha de evento; antes, almacenamiento de fechas en UTC, zona horaria de visualización, contrato de encuestas y campo «Encuesta al terminar», calendario personal, perfil público)
+- GuildForge core `^3.105.0` (eventos de uso de la analítica del core; antes, clases de botón del core en los enlaces a las encuestas de la ficha de evento; antes, almacenamiento de fechas en UTC, zona horaria de visualización, contrato de encuestas y campo «Encuesta al terminar», calendario personal, perfil público)
 - PHP >= 8.5, Laravel >= 13, Filament 5
 
 El core rechaza el módulo si no se cumplen (`module.json` → `requires`).
@@ -123,6 +123,20 @@ Cada email a una cuenta (todos menos «Nueva inscripción») deja además un avi
 ### Widget del dashboard
 
 `RegistrationStatsWidget` muestra los totales de inscripciones confirmadas, en lista de espera y pendientes de todos los eventos. Lo ven los usuarios con el permiso `registrations.view_any`, y se puede ocultar u ordenar desde la configuración del dashboard (**Panel de control**).
+
+## Analítica de uso (core ≥ 3.105)
+
+El módulo cuenta, para la analítica de uso del core, lo que la gente hace en la web y los pases desde la lista de espera. Lo que el equipo hace desde el panel (confirmar, rechazar, mover, editar) ya lo cuentan los eventos automáticos `panel.*` del core, así que aquí no se repite. Todos se declaran con `registerUsageEvents()` (`Infrastructure/Analytics/RegistrationUsage`) y se registran después de confirmar la operación. Solo llevan valores cerrados, tramos o sí/no: nunca el evento, la inscripción ni la persona.
+
+| Evento | Cuándo | Propiedades |
+|--------|--------|-------------|
+| `event-registrations.registration.confirmed` | Inscripción desde la web que se confirma sola, o pase desde la lista de espera. No cuenta lo que confirma el equipo | `source` (`registration`, `waiting_list_promotion`), `members_only`, `requires_confirmation`, `requires_payment`, `capacity_bucket` (tramo del límite de participantes; se omite sin límite), `limited` |
+| `event-registrations.registration.requested` | Inscripción desde la web que queda pendiente porque el evento exige confirmación | `members_only`, `requires_confirmation`, `requires_payment`, `capacity_bucket`, `limited` |
+| `event-registrations.registration.waitlisted` | Inscripción desde la web que entra en la lista de espera. No cuenta lo que mueve el equipo | `capacity_bucket`, `limited` |
+| `event-registrations.registration.promoted` | Pase de la lista de espera a confirmado | `trigger` (`cancellation`, `rejection`, `staff_change`) |
+| `event-registrations.registration.cancelled` | Cancelación de la persona desde la web | `previous_state` (estado de la inscripción) |
+
+Un pase desde la lista de espera registra **dos** eventos, a propósito: `promoted` cuenta los pases y `confirmed` (con `source=waiting_list_promotion`) las confirmaciones. Quien promociona es quien provoca la plaza libre (la persona que cancela o el equipo), así que el origen que añade el core es `person` o `staff`, nunca `system`: ningún proceso en segundo plano promociona. `trigger` dice qué liberó la plaza: una cancelación, un rechazo, o cualquier otro cambio del equipo.
 
 ## Estados de inscripción
 

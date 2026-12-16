@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\EventRegistrations\Tests\Integration\Services;
 
+use App\Application\Analytics\Services\UsagePublisherInterface;
 use DateTimeImmutable;
 use Illuminate\Support\Facades\Event;
 use Modules\EventRegistrations\Application\DTOs\RegisterToEventDTO;
@@ -14,6 +15,7 @@ use Modules\EventRegistrations\Domain\Entities\EventRegistrationConfig;
 use Modules\EventRegistrations\Domain\Exceptions\MembersOnlyException;
 use Modules\EventRegistrations\Domain\Repositories\EventRegistrationConfigRepositoryInterface;
 use Modules\EventRegistrations\Domain\Repositories\EventRegistrationRepositoryInterface;
+use Modules\EventRegistrations\Infrastructure\Analytics\RegistrationUsage;
 use Modules\EventRegistrations\Infrastructure\Services\EventRegistrationService;
 use Modules\EventRegistrations\Infrastructure\Services\SystemClock;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -154,6 +156,7 @@ final class MembersOnlyRegistrationTest extends TestCase
             $checker,
             $this->publishedEvents(),
             new SystemClock,
+            new RegistrationUsage($this->app->make(UsagePublisherInterface::class)),
         );
     }
 
