@@ -47,27 +47,27 @@ final readonly class RegistrationUsage
         return [
             new UsageEventDefinitionDTO(
                 self::CONFIRMED,
-                'Inscripción confirmada: al inscribirse sin confirmación manual, o al pasar de la lista de espera (que también cuenta como «Pase desde la lista de espera»). No cuenta lo que confirma el equipo desde el panel',
+                'Inscripción confirmada desde la web o por pase de la lista de espera',
                 ['source' => UsagePropertyDTO::choice([ConfirmationSource::Registration, ConfirmationSource::WaitingListPromotion]), ...$config],
             ),
             new UsageEventDefinitionDTO(
                 self::REQUESTED,
-                'Inscripción desde la web que queda pendiente porque el evento exige confirmación',
+                'Inscripción pendiente de confirmación',
                 $config,
             ),
             new UsageEventDefinitionDTO(
                 self::WAITLISTED,
-                'Inscripción desde la web que entra en la lista de espera porque no quedan plazas. No cuenta lo que mueve el equipo',
+                'Inscripción que entra en la lista de espera',
                 ['capacity_bucket' => $config['capacity_bucket'], 'limited' => $config['limited']],
             ),
             new UsageEventDefinitionDTO(
                 self::PROMOTED,
-                'Pase de la lista de espera a confirmado al quedar una plaza libre. Cada pase cuenta también como «Inscripción confirmada» con origen «lista de espera»',
+                'Pase de la lista de espera (cuenta también como confirmada)',
                 ['trigger' => UsagePropertyDTO::choice(PromotionTrigger::class)],
             ),
             new UsageEventDefinitionDTO(
                 self::CANCELLED,
-                'Cancelación hecha por la persona desde la web, con el estado en que estaba su inscripción',
+                'Inscripción cancelada por la persona',
                 ['previous_state' => UsagePropertyDTO::choice(RegistrationState::class)],
             ),
         ];
