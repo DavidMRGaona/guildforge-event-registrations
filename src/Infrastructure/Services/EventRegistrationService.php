@@ -17,6 +17,7 @@ use Modules\EventRegistrations\Application\Services\WaitingListServiceInterface;
 use Modules\EventRegistrations\Domain\Entities\EventRegistration;
 use Modules\EventRegistrations\Domain\Entities\EventRegistrationConfig;
 use Modules\EventRegistrations\Domain\Enums\ConfirmationSource;
+use Modules\EventRegistrations\Domain\Enums\PromotionTrigger;
 use Modules\EventRegistrations\Domain\Enums\RegistrationState;
 use Modules\EventRegistrations\Domain\Events\RegistrationConfirmed;
 use Modules\EventRegistrations\Domain\Events\RegistrationRejected;
@@ -34,6 +35,7 @@ use Modules\EventRegistrations\Domain\Repositories\EventRegistrationConfigReposi
 use Modules\EventRegistrations\Domain\Repositories\EventRegistrationRepositoryInterface;
 use Modules\EventRegistrations\Domain\Services\Clock;
 use Modules\EventRegistrations\Domain\ValueObjects\EventRegistrationId;
+use Modules\EventRegistrations\Infrastructure\Analytics\RegistrationUsage;
 
 final readonly class EventRegistrationService implements EventRegistrationServiceInterface
 {
@@ -46,6 +48,7 @@ final readonly class EventRegistrationService implements EventRegistrationServic
         private MembershipCheckerInterface $membershipChecker,
         private PublishedEventCheckerInterface $publishedEvents,
         private Clock $clock,
+        private RegistrationUsage $usage,
     ) {}
 
     public function meetsMembersOnly(string $eventId, ?string $userId): bool
@@ -114,6 +117,7 @@ final readonly class EventRegistrationService implements EventRegistrationServic
                 $dto->userId,
                 $dto->formData,
                 $existing, // Pass existing registration to reactivate if cancelled
+                $config,
             );
         }
 
@@ -155,6 +159,10 @@ final readonly class EventRegistrationService implements EventRegistrationServic
                 userId: $registration->userId(),
                 source: ConfirmationSource::Registration,
             ));
+            $this->usage->confirmed($config, ConfirmationSource::Registration);
+        } elseif ($registration->state() === RegistrationState::Pending) {
+            // Waiting for the staff: counted when it is asked for, never when the staff answers
+            $this->usage->requested($config);
         }
 
         return EventRegistrationResponseDTO::fromEntity($registration);
@@ -195,6 +203,8 @@ final readonly class EventRegistrationService implements EventRegistrationServic
             userId: $registration->userId(),
             previousState: $previousState,
         ));
+
+        $this->usage->cancelled($previousState);
     }
 
     public function confirm(string $registrationId): EventRegistrationResponseDTO
@@ -305,7 +315,7 @@ final readonly class EventRegistrationService implements EventRegistrationServic
         $this->announceRejection($registration);
 
         // A rejected confirmed registration frees a spot for the waiting list
-        $this->waitingListService->fillFreeSpots($registration->eventId());
+        $this->waitingListService->fillFreeSpots($registration->eventId(), trigger: PromotionTrigger::Rejection);
 
         return EventRegistrationResponseDTO::fromEntity($registration);
     }
@@ -341,7 +351,7 @@ final readonly class EventRegistrationService implements EventRegistrationServic
 
         // Fill only after every selected registration is out, once per event
         foreach (array_keys($eventIds) as $eventId) {
-            $this->waitingListService->fillFreeSpots((string) $eventId);
+            $this->waitingListService->fillFreeSpots((string) $eventId, trigger: PromotionTrigger::Rejection);
         }
 
         return new BulkTransitionResultDTO(changed: $rejected, skippedInvalid: $skipped);

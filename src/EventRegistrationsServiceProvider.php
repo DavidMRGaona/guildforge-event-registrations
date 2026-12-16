@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\EventRegistrations;
 
 use App\Application\Activity\Contracts\ActivitySourceInterface;
+use App\Application\Analytics\DTOs\UsageEventDefinitionDTO;
 use App\Application\Authorization\Services\AuthorizationServiceInterface;
 use App\Application\Calendar\Contracts\CalendarAttendanceSourceInterface;
 use App\Application\Mail\DTOs\MailCategoryDTO;
@@ -50,6 +51,7 @@ use Modules\EventRegistrations\Filament\RelationManagers\RegistrationsRelationMa
 use Modules\EventRegistrations\Filament\Widgets\RegistrationStatsWidget;
 use Modules\EventRegistrations\Infrastructure\Activity\AnnouncesActivityChanges;
 use Modules\EventRegistrations\Infrastructure\Activity\EventActivitySource;
+use Modules\EventRegistrations\Infrastructure\Analytics\RegistrationUsage;
 use Modules\EventRegistrations\Infrastructure\Calendar\EventAttendanceSource;
 use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Models\EventRegistrationConfigModel;
 use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Models\EventRegistrationModel;
@@ -490,6 +492,17 @@ final class EventRegistrationsServiceProvider extends ModuleServiceProvider
     public function registerProfileSections(): array
     {
         return [UpcomingEventsProfileSection::class, PastEventsProfileSection::class];
+    }
+
+    /**
+     * What people do on the web (core >= 3.105, core#943): registering, joining the waiting list,
+     * cancelling, plus the promotion from the waiting list. The panel counts the rest by itself.
+     *
+     * @return list<UsageEventDefinitionDTO>
+     */
+    public function registerUsageEvents(): array
+    {
+        return RegistrationUsage::definitions();
     }
 
     /**

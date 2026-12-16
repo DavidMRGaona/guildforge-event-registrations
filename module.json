@@ -1,14 +1,14 @@
 {
   "name": "event-registrations",
   "displayName": "Inscripciones a eventos",
-  "version": "2.23.3",
+  "version": "2.24.0",
   "repository": "DavidMRGaona/guildforge-event-registrations",
   "namespace": "Modules\\EventRegistrations",
   "provider": "EventRegistrationsServiceProvider",
   "description": "Sistema de inscripciones a eventos para la asociación",
   "author": "GuildForge",
   "requires": {
-    "core": "^3.98",
+    "core": "^3.105.0",
     "filament": "^5.0",
     "php": ">=8.5",
     "laravel": ">=13.0"
