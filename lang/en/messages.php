@@ -268,6 +268,57 @@ return [
         'reminder_subject' => 'Reminder: :event, :date',
         'reminder_body' => 'This is a reminder of your registration for ":event", which starts on :date.',
         'reminder_cancel' => 'If you can no longer come, cancel your registration from the event page to free the seat.',
+
+        // Editable from «Contenido de los correos» (event-registrations#151)
+        'editable' => [
+            'registration_received' => [
+                'label' => 'Registration received',
+                'description' => 'To whoever registers, when their registration waits for the organisers to confirm it.',
+            ],
+            'registration_confirmed' => [
+                'label' => 'Registration confirmed',
+                'description' => 'To whoever registers, when they have a spot: on registering, if it needs no confirmation, or when the organisers confirm it.',
+            ],
+            'waiting_list' => [
+                'label' => 'Waiting list',
+                'description' => 'To whoever registers, when the event is full and they join the waiting list.',
+            ],
+            'waiting_list_promoted' => [
+                'label' => 'Spot available',
+                'description' => 'To whoever was on the waiting list, when a spot opens and they get it.',
+            ],
+            'event_reminder' => [
+                'label' => 'Event reminder',
+                'description' => 'To whoever has a spot, before the event starts.',
+            ],
+            'registration_rejected' => [
+                'label' => 'Registration rejected',
+                'description' => 'To whoever registers, when the organisers reject their registration.',
+            ],
+            'registration_cancelled' => [
+                'label' => 'Registration cancelled',
+                'description' => 'To whoever registers, when their registration is cancelled.',
+            ],
+            'placeholders' => [
+                'name' => 'Name of whoever registers',
+                'site' => 'Site name',
+                'event' => 'Event title',
+                'date' => 'Start date and time of the event',
+                'location' => 'Event location',
+                'event_url' => 'Link to the event page',
+                'position' => 'Position on the waiting list',
+            ],
+            'variants' => [
+                'by_organisers' => 'Confirmed by the organisers',
+                'on_sign_up' => 'Confirmed on registering',
+            ],
+            'sample' => [
+                'name' => 'Ana',
+                'event' => 'Role-playing day',
+                'location' => 'Association venue',
+                'participant_information' => 'The game is in room 3: ring the bell when you arrive.',
+            ],
+        ],
     ],
 
     // Settings

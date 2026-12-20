@@ -7,18 +7,28 @@ namespace Modules\EventRegistrations\Notifications;
 use App\Application\Mail\Contracts\HasMailCategory;
 use App\Application\Mail\Contracts\HasMailSubject;
 use App\Application\SiteNotifications\Contracts\HasSiteNotification;
+use App\Domain\Mail\Content\MailContentDocument;
 use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
-use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
+use App\Notifications\Support\EditableMailMessage;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Modules\EventRegistrations\Domain\Entities\EventRegistration;
+use Modules\EventRegistrations\Domain\Enums\RegistrationState;
 use Modules\EventRegistrations\EventRegistrationsServiceProvider;
+use Modules\EventRegistrations\Notifications\Concerns\BuildsEditableRegistrationMail;
 use Modules\EventRegistrations\Notifications\Concerns\DeliversSiteNotice;
+use Modules\EventRegistrations\Notifications\EditableMails\RegistrationRejectedEditableMail;
+use Modules\EventRegistrations\Notifications\EditableMails\RegistrationMailSample;
 
+/**
+ * The organisers rejected the registration: the «Inscripción rechazada» editable mail, only text
+ * (event-registrations#151): its button stays the module's.
+ */
 final class RegistrationRejectedNotification extends Notification implements HasMailCategory, HasMailSubject, HasSiteNotification, ShouldQueue
 {
+    use BuildsEditableRegistrationMail;
     use DeliversSiteNotice;
     use Queueable;
 
@@ -42,18 +52,33 @@ final class RegistrationRejectedNotification extends Notification implements Has
 
     public function toMail(object $notifiable): MailMessage
     {
-        /** @var UserModel $notifiable */
-        return (new MailMessage)
-            ->subject(__('event-registrations::messages.emails.rejected_subject', [
-                'event' => $this->event->title,
-            ]))
+        $name = $this->recipientName($notifiable);
+        $content = $this->editableContent(RegistrationRejectedEditableMail::KEY, $this->registrationValues($name));
+
+        $message = EditableMailMessage::subject(new MailMessage, $content, __('event-registrations::messages.emails.rejected_subject', [
+            'event' => $this->event->title,
+        ]))
             ->greeting(__('event-registrations::messages.emails.greeting', [
-                'name' => $notifiable->name,
+                'name' => $name,
             ]))
             ->line(__('event-registrations::messages.emails.rejected_body', [
                 'event' => $this->event->title,
-            ]))
-            ->action(__('event-registrations::messages.emails.view_events'), url('/eventos'));
+            ]));
+
+        EditableMailMessage::body($message, $content, static fn (MailMessage $mail): MailMessage => $mail);
+        $message->action(__('event-registrations::messages.emails.view_events'), url('/eventos'));
+
+        return EditableMailMessage::signOff($message, $content, static fn (MailMessage $mail): MailMessage => $mail);
+    }
+
+    /**
+     * The mail as the panel's preview shows it: a sample event and registration and this unsaved content.
+     */
+    public static function preview(?MailContentDocument $document): self
+    {
+        $sample = RegistrationMailSample::make();
+
+        return (new self($sample->event, $sample->registration(RegistrationState::Rejected)))->previewing($document, $sample);
     }
 
     /**

@@ -268,6 +268,57 @@ return [
         'reminder_subject' => 'Recordatorio: :event, :date',
         'reminder_body' => 'Te recordamos tu inscripción en el evento «:event», que empieza el :date.',
         'reminder_cancel' => 'Si al final no puedes venir, cancela tu inscripción desde la página del evento para dejar la plaza libre.',
+
+        // Editable from «Contenido de los correos» (event-registrations#151)
+        'editable' => [
+            'registration_received' => [
+                'label' => 'Inscripción recibida',
+                'description' => 'A quien se inscribe, cuando su inscripción queda pendiente de que la organización la confirme.',
+            ],
+            'registration_confirmed' => [
+                'label' => 'Inscripción confirmada',
+                'description' => 'A quien se inscribe, cuando tiene plaza: al inscribirse, si no hace falta confirmarla, o cuando la organización la confirma.',
+            ],
+            'waiting_list' => [
+                'label' => 'Lista de espera',
+                'description' => 'A quien se inscribe, cuando el evento está lleno y entra en la lista de espera.',
+            ],
+            'waiting_list_promoted' => [
+                'label' => 'Plaza disponible',
+                'description' => 'A quien estaba en la lista de espera, cuando se libera una plaza y pasa a tenerla.',
+            ],
+            'event_reminder' => [
+                'label' => 'Recordatorio del evento',
+                'description' => 'A quien tiene plaza, antes de que empiece el evento.',
+            ],
+            'registration_rejected' => [
+                'label' => 'Inscripción rechazada',
+                'description' => 'A quien se inscribe, cuando la organización rechaza su inscripción.',
+            ],
+            'registration_cancelled' => [
+                'label' => 'Inscripción cancelada',
+                'description' => 'A quien se inscribe, cuando se cancela su inscripción.',
+            ],
+            'placeholders' => [
+                'name' => 'Nombre de quien se inscribe',
+                'site' => 'Nombre del sitio',
+                'event' => 'Título del evento',
+                'date' => 'Fecha y hora de inicio del evento',
+                'location' => 'Lugar del evento',
+                'event_url' => 'Enlace a la página del evento',
+                'position' => 'Posición en la lista de espera',
+            ],
+            'variants' => [
+                'by_organisers' => 'Confirmada por la organización',
+                'on_sign_up' => 'Confirmada al inscribirse',
+            ],
+            'sample' => [
+                'name' => 'Ana',
+                'event' => 'Jornada de rol',
+                'location' => 'Local de la asociación',
+                'participant_information' => 'La partida es en la sala 3: llama al timbre al llegar.',
+            ],
+        ],
     ],
 
     // Settings

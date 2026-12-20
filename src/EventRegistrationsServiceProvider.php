@@ -9,6 +9,7 @@ use App\Application\Analytics\DTOs\UsageEventDefinitionDTO;
 use App\Application\Authorization\Services\AuthorizationServiceInterface;
 use App\Application\Calendar\Contracts\CalendarAttendanceSourceInterface;
 use App\Application\EventParticipants\Contracts\EventParticipantSourceInterface;
+use App\Application\Mail\Content\Contracts\EditableMailInterface;
 use App\Application\Mail\DTOs\MailCategoryDTO;
 use App\Application\Mail\Services\MailSubjectMuteServiceInterface;
 use App\Application\Modules\DTOs\PermissionDTO;
@@ -81,6 +82,13 @@ use Modules\EventRegistrations\Listeners\SendUserRegisteredEmail;
 use Modules\EventRegistrations\Listeners\SendWaitingListPromotedEmail;
 use Modules\EventRegistrations\Notifications\EventReminderNotification;
 use Modules\EventRegistrations\Notifications\NewRegistrationToManageNotification;
+use Modules\EventRegistrations\Notifications\EditableMails\EventReminderEditableMail;
+use Modules\EventRegistrations\Notifications\EditableMails\RegistrationCancelledEditableMail;
+use Modules\EventRegistrations\Notifications\EditableMails\RegistrationConfirmedEditableMail;
+use Modules\EventRegistrations\Notifications\EditableMails\RegistrationReceivedEditableMail;
+use Modules\EventRegistrations\Notifications\EditableMails\RegistrationRejectedEditableMail;
+use Modules\EventRegistrations\Notifications\EditableMails\WaitingListEditableMail;
+use Modules\EventRegistrations\Notifications\EditableMails\WaitingListPromotedEditableMail;
 use Modules\EventRegistrations\Policies\EventRegistrationPolicy;
 use WeakMap;
 
@@ -617,5 +625,24 @@ final class EventRegistrationsServiceProvider extends ModuleServiceProvider
     public function registerFilamentPages(): array
     {
         return [RegistrationsSettings::class];
+    }
+
+    /**
+     * The mails to whoever registers, which the association may adapt from the panel
+     * (event-registrations#151). The notice to the organisers stays as it is.
+     *
+     * @return list<class-string<EditableMailInterface>>
+     */
+    public function registerEditableMails(): array
+    {
+        return [
+            RegistrationReceivedEditableMail::class,
+            RegistrationConfirmedEditableMail::class,
+            WaitingListEditableMail::class,
+            WaitingListPromotedEditableMail::class,
+            EventReminderEditableMail::class,
+            RegistrationRejectedEditableMail::class,
+            RegistrationCancelledEditableMail::class,
+        ];
     }
 }
