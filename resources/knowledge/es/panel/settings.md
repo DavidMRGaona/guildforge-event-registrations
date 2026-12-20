@@ -5,8 +5,8 @@ summary: Qué decide cada campo de la configuración del módulo de inscripcione
 category: activities
 audience: panel
 order: 180
-keywords: [ajustes, configuración, configurar inscripciones, valores por defecto, por defecto, plazas por defecto, lista de espera, confirmación, correos, emails, avisos, notificaciones, recordatorio, recordar evento, horas antes, desactivar correos]
-related: [event-registrations.panel.overview, event-registrations.panel.configure, core.panel.mail]
+keywords: [ajustes, configuración, configurar inscripciones, valores por defecto, por defecto, plazas por defecto, lista de espera, confirmación, correos, emails, avisos, notificaciones, recordatorio, recordar evento, horas antes, desactivar correos, contenido de los correos, texto de los correos, cambiar correo, cómo pagar]
+related: [event-registrations.panel.overview, event-registrations.panel.configure, core.panel.mail, core.panel.mail-content]
 conditions:
   permissions:
     all: ['event-registrations:registrations.manage_settings']
@@ -54,5 +54,16 @@ Estos interruptores valen para todo el sitio. Además, cada persona elige en **A
 **Antelación del recordatorio (horas)**, de 1 a 168, dice cuántas horas antes del inicio sale el recordatorio. Se revisa cada hora, y cada inscripción recibe un solo recordatorio.
 
 Para que salga cualquier correo, el correo de la web tiene que estar configurado.
+
+## Cambiar el texto de los correos
+
+El texto de los siete correos a quien se inscribe (inscripción recibida, inscripción confirmada, lista de espera, plaza disponible, recordatorio, inscripción rechazada e inscripción cancelada) se cambia, si tienes permiso para editar el contenido de los correos, en **Sistema** → **Configuración** → **Contenido de los correos**. Puedes cambiar el asunto, sustituir la frase general del correo por un texto propio (por ejemplo, cómo se paga la entrada o las normas de la asociación) y añadir una despedida. En todos menos el de rechazo y el de cancelación puedes añadir hasta dos botones.
+
+- El saludo, las líneas con el evento, la fecha, el lugar y la posición en la lista de espera, y el botón «Ver evento» no cambian.
+- «Inscripción confirmada» es un solo correo para las dos formas de conseguir plaza: al inscribirse sin confirmación y cuando la confirmas en el panel. La vista previa enseña las dos.
+- La información para los inscritos de cada evento sale encima de tu texto, en los correos a quien participa.
+- El aviso a la organización (el del **Email de notificación**) no se puede cambiar.
+
+La guía «Contenido de los correos» explica cómo se edita, los marcadores y la vista previa.
 
 [[action:filament.admin.configuracion.pages.inscripciones|Abrir los ajustes]]

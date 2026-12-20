@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\EventRegistrations\Tests\Unit\Domain\Entities;
 
+use App\Domain\Text\ParticipantInformation;
 use DateTimeImmutable;
 use InvalidArgumentException;
 use Modules\EventRegistrations\Domain\Entities\EventRegistrationConfig;
@@ -401,40 +402,43 @@ final class EventRegistrationConfigTest extends TestCase
         $this->assertFalse($config->canCancelNow(new DateTimeImmutable('2030-04-12 14:00:00')));
     }
 
-    public function test_the_confirmation_message_accepts_the_maximum_length_and_trims_it(): void
+    public function test_the_participant_information_accepts_the_common_maximum_and_trims_it(): void
     {
         $config = $this->createConfig();
 
-        $config->setConfirmationMessage('  '.str_repeat('a', EventRegistrationConfig::CONFIRMATION_MESSAGE_MAX_LENGTH).'  ');
+        $config->setConfirmationMessage('  '.str_repeat('a', ParticipantInformation::MAX_LENGTH).'  ');
 
-        $this->assertSame(500, mb_strlen((string) $config->confirmationMessage()));
+        $this->assertSame(ParticipantInformation::MAX_LENGTH, mb_strlen((string) $config->confirmationMessage()));
     }
 
-    public function test_the_confirmation_message_counts_characters_not_bytes(): void
+    public function test_the_participant_information_counts_characters_and_a_line_break_once(): void
     {
         $config = $this->createConfig();
+        $text = str_repeat('ñ', 500)."\r\n".str_repeat('a', ParticipantInformation::MAX_LENGTH - 501);
 
-        $config->setConfirmationMessage(str_repeat('ñ', 500));
+        $config->setConfirmationMessage($text);
 
-        $this->assertSame(500, mb_strlen((string) $config->confirmationMessage()));
+        $this->assertSame($text, $config->confirmationMessage());
     }
 
-    public function test_a_confirmation_message_over_the_limit_is_rejected(): void
+    public function test_participant_information_over_the_limit_is_rejected(): void
     {
         $config = $this->createConfig();
 
         $this->expectException(InvalidArgumentException::class);
 
-        $config->setConfirmationMessage(str_repeat('a', 501));
+        $config->setConfirmationMessage(str_repeat('a', ParticipantInformation::MAX_LENGTH + 1));
     }
 
-    public function test_a_blank_confirmation_message_is_stored_as_null(): void
+    public function test_blank_participant_information_is_stored_as_null(): void
     {
         $config = $this->createConfig();
-        $config->setConfirmationMessage('Trae tus dados');
 
-        $config->setConfirmationMessage("  \n ");
+        foreach (["  \n ", "\u{00A0}\u{3000}", "\u{200B}\n\u{FEFF}"] as $blank) {
+            $config->setConfirmationMessage('Trae tus dados');
+            $config->setConfirmationMessage($blank);
 
-        $this->assertNull($config->confirmationMessage());
+            $this->assertNull($config->confirmationMessage());
+        }
     }
 }

@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 namespace Modules\EventRegistrations\Domain\Entities;
 
+use App\Domain\Text\ParticipantInformation;
 use DateTimeImmutable;
 use InvalidArgumentException;
 use Modules\EventRegistrations\Domain\Enums\CancellationClosedReason;
 
 final class EventRegistrationConfig
 {
-    public const int CONFIRMATION_MESSAGE_MAX_LENGTH = 500;
-
     /**
      * @param  array<array{name: string, label: string, type: string, required: bool, options?: array<string>}>  $customFields
      */
@@ -322,19 +321,22 @@ final class EventRegistrationConfig
     }
 
     /**
-     * Update confirmation message.
+     * The event's «Información para los inscritos» (stored as the confirmation message since it
+     * generalized it, event-registrations#151): plain text with links, up to the common length
+     * of the core, a line break counting once. Blank text (Unicode spaces and invisible characters
+     * included) is no text.
      */
     public function setConfirmationMessage(?string $message): void
     {
         $message = $message === null ? null : trim($message);
 
-        if ($message === '') {
+        if ($message === '' || ParticipantInformation::isEmpty($message)) {
             $message = null;
         }
 
-        if ($message !== null && mb_strlen($message) > self::CONFIRMATION_MESSAGE_MAX_LENGTH) {
+        if ($message !== null && ParticipantInformation::length($message) > ParticipantInformation::MAX_LENGTH) {
             throw new InvalidArgumentException(
-                'The confirmation message cannot exceed '.self::CONFIRMATION_MESSAGE_MAX_LENGTH.' characters.',
+                'The participant information cannot exceed '.ParticipantInformation::MAX_LENGTH.' characters.',
             );
         }
 

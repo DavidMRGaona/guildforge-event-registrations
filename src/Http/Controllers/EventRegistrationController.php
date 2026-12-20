@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\EventRegistrations\Http\Controllers;
 
+use App\Domain\Text\ParticipantInformation;
 use App\Http\Controllers\Controller;
+use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\EventRegistrations\Application\DTOs\RegisterToEventDTO;
@@ -19,19 +21,24 @@ use Modules\EventRegistrations\Domain\Exceptions\RegistrationClosedException;
 use Modules\EventRegistrations\Domain\Exceptions\RegistrationNotFoundException;
 use Modules\EventRegistrations\Domain\Exceptions\RegistrationRejectedException;
 use Modules\EventRegistrations\Http\Requests\RegisterToEventRequest;
+use Modules\EventRegistrations\Http\Requests\UpdateParticipantInformationRequest;
+use Modules\EventRegistrations\Infrastructure\Services\ParticipantInformationAccess;
 
 final class EventRegistrationController extends Controller
 {
     public function __construct(
         private readonly EventRegistrationServiceInterface $registrationService,
         private readonly RegistrationQueryServiceInterface $queryService,
+        private readonly ParticipantInformationAccess $participantInformation,
     ) {}
 
     /**
      * Get registration status for an event (public).
      *
      * meets_members_only is computed for the current visitor with the same check the
-     * registration applies, so the page never offers a registration the server refuses.
+     * registration applies, so the page never offers a registration the server refuses. The
+     * event's information for participants goes only to whoever may see it (an empty list for
+     * everybody else, never the text), and its editor only to whoever proposed the event.
      */
     public function status(Request $request, string $eventId): JsonResponse
     {
@@ -42,6 +49,7 @@ final class EventRegistrationController extends Controller
         }
 
         $user = $request->user();
+        $viewer = $user instanceof UserModel ? $user : null;
 
         return response()->json([
             'data' => [
@@ -50,7 +58,44 @@ final class EventRegistrationController extends Controller
                     $eventId,
                     $user === null ? null : (string) $user->id,
                 ),
+                ...$this->participantInformationFor($eventId, $status->confirmationMessage, $viewer),
             ],
+        ]);
+    }
+
+    /**
+     * Whoever proposed the event changes its «Información para los inscritos» from the event
+     * page, at any time and without review; the change is logged without its text.
+     */
+    public function updateParticipantInformation(UpdateParticipantInformationRequest $request, string $eventId): JsonResponse
+    {
+        $user = $request->user();
+
+        if (! $user instanceof UserModel) {
+            return response()->json([
+                'message' => __('event-registrations::messages.errors.unauthenticated'),
+            ], 401);
+        }
+
+        try {
+            $this->queryService->getEventStatus($eventId);
+        } catch (EventNotFoundException) {
+            return $this->eventNotFound();
+        }
+
+        if (! $this->participantInformation->mayEdit($eventId, $user)) {
+            return response()->json([
+                'message' => __('event-registrations::messages.errors.cannot_edit_participant_information'),
+            ], 403);
+        }
+
+        $this->registrationService->updateParticipantInformation($eventId, $request->participantInformation(), (string) $user->id);
+
+        $status = $this->queryService->getEventStatus($eventId);
+
+        return response()->json([
+            'data' => $this->participantInformationFor($eventId, $status->confirmationMessage, $user),
+            'message' => __('event-registrations::messages.success.participant_information_saved'),
         ]);
     }
 
@@ -197,5 +242,20 @@ final class EventRegistrationController extends Controller
         return response()->json([
             'message' => __('event-registrations::messages.errors.event_not_found'),
         ], 404);
+    }
+
+    /**
+     * @return array{participant_information: list<list<array{text: string, href: string|null}>>, participant_information_editor: array{text: string, max_length: int}|null}
+     */
+    private function participantInformationFor(string $eventId, ?string $text, ?UserModel $viewer): array
+    {
+        return [
+            'participant_information' => $this->participantInformation->sees($eventId, $viewer)
+                ? ParticipantInformation::lines($text)
+                : [],
+            'participant_information_editor' => $this->participantInformation->mayEdit($eventId, $viewer)
+                ? ['text' => (string) $text, 'max_length' => ParticipantInformation::MAX_LENGTH]
+                : null,
+        ];
     }
 }

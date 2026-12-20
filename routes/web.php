@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Http\Middleware\ThrottleWhereListed;
 use Illuminate\Support\Facades\Route;
+use Modules\EventRegistrations\EventRegistrationsServiceProvider;
 use Modules\EventRegistrations\Http\Controllers\EventRegistrationController;
 use Modules\EventRegistrations\Http\Controllers\EventSurveyLinksController;
 
@@ -32,6 +34,10 @@ Route::prefix('eventos/{eventId}/inscripcion')
                 ->name('store');
             Route::delete('/', [EventRegistrationController::class, 'destroy'])
                 ->name('destroy');
+            // «Información para los inscritos», by whoever proposed the event
+            Route::put('/informacion', [EventRegistrationController::class, 'updateParticipantInformation'])
+                ->middleware(ThrottleWhereListed::class.':'.EventRegistrationsServiceProvider::PARTICIPANT_INFORMATION_LIMITER)
+                ->name('participant-information.update');
         });
     });
 

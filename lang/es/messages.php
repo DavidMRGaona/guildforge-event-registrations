@@ -126,8 +126,8 @@ return [
         'notifications' => 'Notificaciones',
         'notification_email' => 'Email de notificación',
         'notification_email_help' => 'Recibe un correo cada vez que alguien se inscribe, con su nombre, su email y el estado de la inscripción. El correo no enlaza al panel.',
-        'confirmation_message' => 'Mensaje de confirmación',
-        'confirmation_message_help' => 'Se añade al correo que recibe quien consigue plaza (confirmación, inscripción confirmada o salto desde la lista de espera). Solo texto, hasta 500 caracteres.',
+        'confirmation_message' => 'Información para los inscritos',
+        'confirmation_message_help' => 'Qué traer, dónde se entra, cómo contactar… Sale en los correos a quien se inscribe (recibida, confirmada, lista de espera, plaza disponible y recordatorio) y en la página del evento, solo para quien está inscrito (confirmado o en lista de espera) y quien lo organiza. Texto con enlaces, hasta :max caracteres. Quien propuso el evento también puede cambiarla desde la página del evento.',
         'save' => 'Guardar configuración',
         'saved' => 'Configuración guardada',
         'create' => 'Configurar inscripciones',
@@ -143,6 +143,7 @@ return [
 
     // Errors
     'errors' => [
+        'cannot_edit_participant_information' => 'Solo quien propuso el evento puede cambiar la información para los inscritos.',
         'registration_closed' => 'Las inscripciones están cerradas',
         'event_full' => 'El evento está completo',
         'already_registered' => 'Ya estás inscrito en este evento',
@@ -158,6 +159,7 @@ return [
 
     // Success
     'success' => [
+        'participant_information_saved' => 'Información para los inscritos guardada.',
         'registered' => 'Te has inscrito correctamente',
         'cancelled' => 'Inscripción cancelada',
     ],

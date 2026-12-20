@@ -1,3 +1,5 @@
+import type { LinkedTextLines } from '@/types/linkedText';
+
 export type RegistrationState = 'pending' | 'confirmed' | 'waiting_list' | 'cancelled' | 'rejected';
 
 // The end of the event wins over its start, and the start over a passed deadline
@@ -16,7 +18,11 @@ export interface RegistrationConfig {
     requires_payment: boolean;
     members_only: boolean;
     custom_fields: CustomField[];
-    confirmation_message: string | null;
+    // The event's «Información para los inscritos»: lines only for whoever is registered
+    // (confirmed or waiting) or organises the event, an empty list for everybody else
+    participant_information: LinkedTextLines;
+    // Only for whoever proposed the event, who may change it from the page
+    participant_information_editor: ParticipantInformationEditor | null;
     // Computed fields
     current_participants: number;
     current_waiting_list: number;
@@ -29,6 +35,19 @@ export interface RegistrationConfig {
     cancellation_closed_reason: CancellationClosedReason | null;
     // Whether the current visitor meets the members-only requirement (always true when the event is open to everyone)
     meets_members_only: boolean;
+}
+
+export interface ParticipantInformationEditor {
+    /** The text as written, to edit it */
+    text: string;
+    /** Characters at most, a line break counting once */
+    max_length: number;
+}
+
+/** What PUT /eventos/{id}/inscripcion/informacion answers */
+export interface ParticipantInformationResponse {
+    data: Pick<RegistrationConfig, 'participant_information' | 'participant_information_editor'>;
+    message: string;
 }
 
 export interface CustomField {

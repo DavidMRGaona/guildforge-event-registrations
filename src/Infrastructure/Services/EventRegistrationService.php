@@ -6,6 +6,7 @@ namespace Modules\EventRegistrations\Infrastructure\Services;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Log;
 use Modules\EventRegistrations\Application\DTOs\BulkTransitionResultDTO;
 use Modules\EventRegistrations\Application\DTOs\EventRegistrationResponseDTO;
 use Modules\EventRegistrations\Application\DTOs\RegisterToEventDTO;
@@ -395,6 +396,8 @@ final readonly class EventRegistrationService implements EventRegistrationServic
             'notification_email' => fn () => $config->setNotificationEmail($dto->notificationEmail),
         ];
 
+        $information = $config->confirmationMessage();
+
         foreach ($setters as $field => $set) {
             if ($dto->provides($field)) {
                 $set();
@@ -402,6 +405,24 @@ final readonly class EventRegistrationService implements EventRegistrationServic
         }
 
         $this->configRepository->save($config);
+
+        // Edited at any time and never reviewed: who changed it and when stays in the log, never the text
+        if ($config->confirmationMessage() !== $information) {
+            Log::info('Event participant information changed', [
+                'actor_id' => $dto->actorId,
+                'event_id' => $dto->eventId,
+            ]);
+        }
+    }
+
+    public function updateParticipantInformation(string $eventId, ?string $text, string $actorId): void
+    {
+        $this->updateConfig(new UpdateRegistrationConfigDTO(
+            eventId: $eventId,
+            confirmationMessage: $text,
+            fields: ['confirmation_message'],
+            actorId: $actorId,
+        ));
     }
 
     public function getUserRegistration(string $eventId, string $userId): ?EventRegistrationResponseDTO

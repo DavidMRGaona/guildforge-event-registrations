@@ -19,8 +19,8 @@ use Modules\EventRegistrations\Domain\Enums\RegistrationState;
 use Modules\EventRegistrations\EventRegistrationsServiceProvider;
 use Modules\EventRegistrations\Notifications\Concerns\BuildsEditableRegistrationMail;
 use Modules\EventRegistrations\Notifications\Concerns\DeliversSiteNotice;
-use Modules\EventRegistrations\Notifications\EditableMails\RegistrationRejectedEditableMail;
 use Modules\EventRegistrations\Notifications\EditableMails\RegistrationMailSample;
+use Modules\EventRegistrations\Notifications\EditableMails\RegistrationRejectedEditableMail;
 
 /**
  * The organisers rejected the registration: the «Inscripción rechazada» editable mail, only text

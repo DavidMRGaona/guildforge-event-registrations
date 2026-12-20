@@ -126,8 +126,8 @@ return [
         'notifications' => 'Notifications',
         'notification_email' => 'Notification email',
         'notification_email_help' => 'Receives an email each time someone registers, with their name, their email and the registration status. The email does not link to the panel.',
-        'confirmation_message' => 'Confirmation message',
-        'confirmation_message_help' => 'Added to the email sent to whoever gets a spot (confirmation, confirmed sign-up or promotion from the waiting list). Plain text, up to 500 characters.',
+        'confirmation_message' => 'Information for participants',
+        'confirmation_message_help' => 'What to bring, how to get in, whom to contact… It goes in the mails to whoever registers (received, confirmed, waiting list, spot available and reminder) and on the event page, only for whoever is registered (confirmed or on the waiting list) and its organisers. Text with links, up to :max characters. Whoever proposed the event may also change it from the event page.',
         'save' => 'Save configuration',
         'saved' => 'Configuration saved',
         'create' => 'Configure registrations',
@@ -143,6 +143,7 @@ return [
 
     // Errors
     'errors' => [
+        'cannot_edit_participant_information' => 'Only whoever proposed the event may change the information for participants.',
         'registration_closed' => 'Registration is closed',
         'event_full' => 'Event is full',
         'already_registered' => 'You are already registered for this event',
@@ -158,6 +159,7 @@ return [
 
     // Success
     'success' => [
+        'participant_information_saved' => 'Information for participants saved.',
         'registered' => 'You have been registered successfully',
         'cancelled' => 'Registration cancelled',
     ],

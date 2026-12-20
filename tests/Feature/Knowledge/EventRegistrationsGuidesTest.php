@@ -32,6 +32,7 @@ final class EventRegistrationsGuidesTest extends ModuleTestCase
         'event-registrations.cancel',
         'event-registrations.my-registrations',
         'event-registrations.overview',
+        'event-registrations.participant-information',
         'event-registrations.sign-up',
     ];
 

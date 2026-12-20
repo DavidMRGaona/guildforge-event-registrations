@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\EventRegistrations\Tests\Unit\Notifications;
+namespace Modules\EventRegistrations\Tests\Feature\Notifications;
 
 use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
@@ -10,19 +10,17 @@ use Modules\EventRegistrations\Domain\Entities\EventRegistration;
 use Modules\EventRegistrations\Domain\Enums\RegistrationState;
 use Modules\EventRegistrations\Domain\ValueObjects\EventRegistrationId;
 use Modules\EventRegistrations\Notifications\UserRegisteredNotification;
-use Tests\TestCase;
+use Tests\Support\Modules\ModuleTestCase;
 
-final class UserRegisteredNotificationTest extends TestCase
+/**
+ * The sign-up mail's subject says the resulting state. It reads the stored mail content when it
+ * is built (event-registrations#151), so it runs with the module enabled and a database.
+ */
+final class UserRegisteredNotificationTest extends ModuleTestCase
 {
-    protected function setUp(): void
-    {
-        parent::setUp();
+    protected ?string $moduleName = 'event-registrations';
 
-        $this->app['translator']->addNamespace(
-            'event-registrations',
-            base_path('modules/event-registrations/lang'),
-        );
-    }
+    protected bool $autoEnableModule = true;
 
     public function test_confirmed_registration_uses_confirmed_subject(): void
     {

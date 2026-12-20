@@ -31,7 +31,7 @@ final readonly class EventReminderEditableMail extends RegistrationEditableMail
         return 'reminder_subject';
     }
 
-    protected function generalLine(): ?string
+    protected function generalLine(): string
     {
         return 'reminder_cancel';
     }

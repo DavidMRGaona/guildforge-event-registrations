@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace Modules\EventRegistrations\Tests\Feature\Filament;
 
 use App\Application\Services\TimezoneServiceInterface;
+use App\Domain\Text\ParticipantInformation;
 use App\Filament\Resources\EventResource\Pages\EditEvent;
 use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use DateTimeImmutable;
 use DateTimeZone;
+use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
@@ -120,24 +123,67 @@ final class EventRegistrationsPanelTest extends ModuleTestCase
         $this->assertNull(EventRegistrationConfigModel::query()->findOrFail($this->event->id)->confirmation_message);
     }
 
-    public function test_the_config_tab_rejects_a_confirmation_message_over_500_characters(): void
+    public function test_the_config_tab_rejects_participant_information_over_the_common_length(): void
     {
         Livewire::test(RegistrationConfigRelationManager::class, ['ownerRecord' => $this->event, 'pageClass' => EditEvent::class])
             ->set('configData.registration_enabled', true)
-            ->set('configData.confirmation_message', str_repeat('a', 501))
+            ->set('configData.confirmation_message', str_repeat('a', ParticipantInformation::MAX_LENGTH + 1))
             ->call('save')
             ->assertHasErrors(['configData.confirmation_message']);
 
         $this->assertNull(EventRegistrationConfigModel::query()->find($this->event->id));
     }
 
-    public function test_the_confirmation_message_is_validated_on_the_server_when_saving_the_config(): void
+    public function test_the_config_tab_accepts_the_maximum_with_line_breaks_sent_as_crlf(): void
+    {
+        // 999 characters and a line break, as a browser sends a textarea: the break counts once
+        $text = str_repeat('a', 500)."\r\n".str_repeat('b', ParticipantInformation::MAX_LENGTH - 501);
+
+        Livewire::test(RegistrationConfigRelationManager::class, ['ownerRecord' => $this->event, 'pageClass' => EditEvent::class])
+            ->set('configData.registration_enabled', true)
+            ->set('configData.confirmation_message', $text)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertStringStartsWith(str_repeat('a', 500), (string) EventRegistrationConfigModel::query()->findOrFail($this->event->id)->confirmation_message);
+    }
+
+    public function test_changing_the_participant_information_is_logged_without_the_text(): void
+    {
+        $admin = auth()->user();
+        $logged = [];
+        Log::listen(static function (MessageLogged $message) use (&$logged): void {
+            $logged[] = $message;
+        });
+
+        Livewire::test(RegistrationConfigRelationManager::class, ['ownerRecord' => $this->event, 'pageClass' => EditEvent::class])
+            ->set('configData.registration_enabled', true)
+            ->set('configData.confirmation_message', 'Llama al timbre del 3.º')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $entries = array_values(array_filter($logged, static fn (MessageLogged $entry): bool => $entry->message === 'Event participant information changed'));
+        $this->assertCount(1, $entries);
+        $this->assertSame('info', $entries[0]->level);
+        $this->assertSame(['actor_id' => (string) $admin?->getAuthIdentifier(), 'event_id' => $this->event->id], $entries[0]->context);
+        $this->assertStringNotContainsString('timbre', json_encode($logged, JSON_THROW_ON_ERROR));
+
+        // Saving again without changing it logs nothing more
+        Livewire::test(RegistrationConfigRelationManager::class, ['ownerRecord' => $this->event, 'pageClass' => EditEvent::class])
+            ->set('configData.max_participants', 12)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertCount(1, array_filter($logged, static fn (MessageLogged $entry): bool => $entry->message === 'Event participant information changed'));
+    }
+
+    public function test_the_participant_information_is_validated_on_the_server_when_saving_the_config(): void
     {
         $this->expectException(InvalidArgumentException::class);
 
         app(EventRegistrationServiceInterface::class)->updateConfig(UpdateRegistrationConfigDTO::fromArray([
             'event_id' => $this->event->id,
-            'confirmation_message' => str_repeat('a', 501),
+            'confirmation_message' => str_repeat('a', ParticipantInformation::MAX_LENGTH + 1),
         ]));
     }
 

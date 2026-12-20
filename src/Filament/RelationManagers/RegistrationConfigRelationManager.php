@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\EventRegistrations\Filament\RelationManagers;
 
+use App\Domain\Text\ParticipantInformation;
 use App\Filament\Concerns\HasKnowledgeGuideAction;
+use App\Http\Rules\ParticipantInformationLength;
 use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Textarea;
@@ -20,7 +22,6 @@ use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Model;
 use Modules\EventRegistrations\Application\DTOs\UpdateRegistrationConfigDTO;
 use Modules\EventRegistrations\Application\Services\EventRegistrationServiceInterface;
-use Modules\EventRegistrations\Domain\Entities\EventRegistrationConfig;
 use Modules\EventRegistrations\Domain\Repositories\EventRegistrationConfigRepositoryInterface;
 use Modules\EventRegistrations\Filament\Concerns\CapsDatesAtEventStart;
 use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Models\EventRegistrationModel;
@@ -181,11 +182,15 @@ final class RegistrationConfigRelationManager extends RelationManager
                         ->helperText(__('event-registrations::messages.config.notification_email_help'))
                         ->email()
                         ->nullable(),
+                    // The core's common field (core#1006): its length counts a line break once,
+                    // which Filament's maxLength() would count twice
                     Textarea::make('confirmation_message')
                         ->label(__('event-registrations::messages.config.confirmation_message'))
-                        ->helperText(__('event-registrations::messages.config.confirmation_message_help'))
-                        ->rows(3)
-                        ->maxLength(EventRegistrationConfig::CONFIRMATION_MESSAGE_MAX_LENGTH)
+                        ->helperText(__('event-registrations::messages.config.confirmation_message_help', [
+                            'max' => ParticipantInformation::MAX_LENGTH,
+                        ]))
+                        ->rows(5)
+                        ->rule(new ParticipantInformationLength)
                         ->nullable()
                         ->columnSpanFull(),
                 ])
@@ -205,6 +210,8 @@ final class RegistrationConfigRelationManager extends RelationManager
         $service->updateConfig(UpdateRegistrationConfigDTO::fromArray([
             'event_id' => $eventId,
             ...$formData,
+            // Who changes the information for participants is logged (never the text)
+            'actor_id' => auth()->id(),
         ]));
 
         Notification::make()

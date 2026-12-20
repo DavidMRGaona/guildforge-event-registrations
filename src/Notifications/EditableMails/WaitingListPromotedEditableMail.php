@@ -31,7 +31,7 @@ final readonly class WaitingListPromotedEditableMail extends RegistrationEditabl
         return 'promoted_subject';
     }
 
-    protected function generalLine(): ?string
+    protected function generalLine(): string
     {
         return 'promoted_info';
     }

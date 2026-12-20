@@ -31,7 +31,7 @@ final readonly class RegistrationCancelledEditableMail extends RegistrationEdita
         return 'cancelled_subject';
     }
 
-    protected function generalLine(): ?string
+    protected function generalLine(): string
     {
         return 'cancelled_info';
     }

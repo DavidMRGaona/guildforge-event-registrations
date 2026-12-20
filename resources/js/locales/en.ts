@@ -1,4 +1,13 @@
 export default {
+    eventRegistrationsInformation: {
+        edit: 'Edit the information for participants',
+        label: 'Information for participants',
+        help: 'What to bring, how to get in, whom to contact… Only whoever is registered (confirmed or on the waiting list) and the organisers see it, also in the registration mails. Links can be clicked.',
+        count: '{count} / {max}',
+        save: 'Save',
+        saved: 'Information for participants saved.',
+        error: 'It could not be saved. Try again.',
+    },
     eventRegistrationsSurveys: {
         manage: 'Event surveys',
         respond: 'Answer “{title}”',

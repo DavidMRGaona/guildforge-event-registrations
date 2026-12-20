@@ -16,7 +16,6 @@ use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use App\Infrastructure\Services\TimezoneService;
 use Carbon\CarbonImmutable;
 use Illuminate\Mail\Markdown;
-use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Notifications\Messages\MailMessage;
 use InvalidArgumentException;
 use Modules\EventRegistrations\Domain\Entities\EventRegistration;
@@ -381,7 +380,7 @@ final class RegistrationEditableMailsTest extends ModuleTestCase
 
         $mail = $this->app->make(EventReminderEditableMail::class)->preview(null, null);
 
-        $this->assertStringContainsString('09/03/2026 18:00', $mail->subject ?? '');
+        $this->assertStringContainsString('09/03/2026 18:00', $mail->subject);
     }
 
     /**

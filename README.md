@@ -11,7 +11,8 @@ Inscripciones a los eventos de GuildForge: aforo, lista de espera con promoción
 - **Fechas**: apertura y cierre de inscripciones y fecha límite para cancelar. El inicio del evento cierra inscripciones, cancelaciones y lista de espera aunque las fechas configuradas sean posteriores, y desde ese momento nadie pasa de la lista de espera a confirmado. Las acciones del panel (confirmar, rechazar, mover a lista de espera, editar, eliminar) no tienen ese límite.
 - **Solo socios**: si se activa en el evento, solo pueden inscribirse (o entrar en la lista de espera) los socios de la asociación, es decir, los usuarios con el rol de socio del core. La ficha del evento no ofrece la inscripción a quien no lo es (el botón muestra "Solo para socios") y el servidor la rechaza igualmente con "Solo los socios pueden inscribirse en este evento" (HTTP 403).
 - **Verificación de email**: si el core exige verificar el email y la cuenta aún no lo ha hecho, la ficha del evento muestra el botón desactivado con el motivo («Para inscribirte, verifica tu email.» o «Para cancelar tu inscripción, verifica tu email.») y un enlace a la página de verificación, y la pestaña «Mis inscripciones» explica que hay que verificar el email para ver las inscripciones. Ver [Verificación de email](#verificación-de-email).
-- **Emails**: inscripción recibida (con la posición si queda en lista de espera), confirmación desde el panel, plaza liberada y cancelación; aviso opcional a un email del organizador. No se envían emails de eventos ya terminados.
+- **Emails**: inscripción recibida (con la posición si queda en lista de espera), confirmación desde el panel, plaza liberada y cancelación; aviso opcional a un email del organizador. No se envían emails de eventos ya terminados. Los correos a quien se inscribe se pueden adaptar desde **Contenido de los correos** del core. Ver [Correos editables](#correos-editables).
+- **Información para los inscritos**: un texto con enlaces por evento (qué traer, dónde se entra) que sale en los correos a quien participa y en la página del evento, solo para quien está inscrito y quien lo organiza. Ver [Información para los inscritos](#información-para-los-inscritos).
 - **Exportación**: descarga en CSV de las inscripciones de un evento.
 - **Widget del dashboard**: totales de inscripciones confirmadas, en lista de espera y pendientes.
 - **Encuestas**: con el módulo de encuestas instalado, cada evento publicado se puede encuestar al terminar, y quien participó (los inscritos confirmados y lo que digan otros módulos, como los jugadores y directores de sus mesas) la responde desde la ficha. Ver [Encuestas](#encuestas).
@@ -74,6 +75,7 @@ La acción **Exportar** de la pestaña **Inscripciones** descarga `inscripciones
 | Requiere confirmación manual | Las inscripciones quedan pendientes hasta que se confirman |
 | Solo socios | Solo pueden inscribirse los socios (rol de socio del core) |
 | Email de notificación | Recibe un aviso con cada inscripción nueva |
+| Información para los inscritos | Texto con enlaces de hasta 1000 caracteres (columna `confirmation_message`); ver [Información para los inscritos](#información-para-los-inscritos) |
 
 ### Quién es socio
 
@@ -113,6 +115,31 @@ Los valores guardados desde el panel se conservan en la base de datos del core, 
 | Nueva inscripción | Email de notificación del evento | Con cada inscripción, si el evento tiene ese email configurado (además, aviso en la campana a quien gestiona: ver abajo) |
 
 No se envían emails de eventos ya terminados.
+
+### Correos editables
+
+Los siete correos a quien se inscribe se registran como correos editables del core (`registerEditableMails()`, core ≥ 3.111): la asociación cambia el asunto, la frase general del correo, una despedida y, salvo en los de rechazo y cancelación, añade hasta dos botones, desde **Sistema** → **Configuración** → **Contenido de los correos** (hace falta el permiso del core para editar el contenido de los correos). El saludo, las líneas con los datos del evento y el botón principal («Ver evento», o «Ver eventos» en el rechazo) no cambian. Sin personalizar, cada correo sale igual que antes. El contenido se lee al montar el correo en el worker de la cola.
+
+| Clave | Correo | Frase que sustituye el texto de la asociación | Botones extra |
+|-------|--------|----------------------------------------------|---------------|
+| `event-registrations.registration_received` | Inscripción recibida (pendiente) | «Tu inscripción está pendiente de confirmación…» | Sí |
+| `event-registrations.registration_confirmed` | Inscripción confirmada, al inscribirse o desde el panel (dos variantes en la vista previa) | Ninguna: el texto solo añade | Sí |
+| `event-registrations.waiting_list` | Lista de espera | «Te notificaremos si se libera una plaza.» | Sí |
+| `event-registrations.waiting_list_promoted` | Plaza disponible | «Tu inscripción ha sido confirmada automáticamente.» | Sí |
+| `event-registrations.event_reminder` | Recordatorio | «Si al final no puedes venir, cancela tu inscripción…» | Sí |
+| `event-registrations.registration_rejected` | Inscripción rechazada (solo texto) | Ninguna: el texto solo añade | No |
+| `event-registrations.registration_cancelled` | Inscripción cancelada (solo texto) | «Si deseas volver a inscribirte…» | No |
+
+Marcadores de todos: `name` (nombre de la cuenta), `site` (nombre del sitio), `event` (título), `date` (inicio en la zona de visualización, `dd/mm/aaaa HH:MM`), `location` (puede estar vacío) y `event_url` (enlace a la página del evento). «Lista de espera» añade `position`. La vista previa usa un evento de ejemplo dentro de una semana a las 18:00 en la zona de visualización. El aviso «Nueva inscripción» a la organización no es editable.
+
+### Información para los inscritos
+
+Cada evento tiene un texto «Información para los inscritos» (generaliza el antiguo «Mensaje de confirmación» y se guarda en la misma columna, `confirmation_message`, con los valores de antes). Usa las piezas comunes del core (core#1006):
+
+- **Texto**: texto con enlaces `http`/`https`, hasta `ParticipantInformation::MAX_LENGTH` (1000) caracteres, con un salto de línea contando uno (`ParticipantInformationLength`). Se guarda tal cual lo escriben, sin los espacios de los extremos; un texto solo de blancos o caracteres invisibles se guarda vacío.
+- **Quién lo edita**: quien gestiona la configuración del evento en el panel (`registrations.manage_config`) y, desde la página del evento, quien lo propuso (`proposed_by`), en cualquier momento, también publicado, sin revisión. Desde la web, solo mientras el evento tiene las inscripciones activadas. Cada cambio deja una línea `info` en el log, «Event participant information changed», con `actor_id` y `event_id`, nunca el texto.
+- **Correos**: sale como bloque destacado (`ParticipantInformationMail`) antes del texto de la asociación en inscripción recibida, confirmada, lista de espera, plaza disponible y recordatorio. Se lee al montar el correo, no al encolarlo. No sale en el rechazo, la cancelación ni el aviso a la organización.
+- **Página del evento**: `GET …/inscripcion/estado` envía las líneas (`participant_information`) solo a quien tiene una inscripción confirmada o en lista de espera, a quien propuso el evento y a quien tiene `registrations.manage_config`; a los demás, una lista vacía, nunca el texto. El botón las pinta con el componente público del core `ParticipantInformation.vue`.
 
 ### Avisos en la campana (core ≥ 3.58)
 
@@ -190,14 +217,15 @@ Son rutas web (sesión y CSRF) que responden JSON; el módulo no registra rutas 
 
 | Método | Ruta | Descripción |
 |--------|------|-------------|
-| `GET` | `/eventos/{eventId}/inscripcion/estado` | Estado público de las inscripciones del evento; `is_open` indica si se admiten inscripciones ahora y `can_cancel` si se admiten cancelaciones ahora (las dos pasan a `false` al empezar el evento); `cancellation_closed_reason` dice por qué ya no se puede cancelar (`event_ended` una vez pasada la fecha de fin; antes, `event_started`, que también cubre un inicio desconocido y gana si además pasó la fecha límite; o `deadline_passed`) y es `null` mientras se puede; `meets_members_only` indica si el visitante actual cumple el requisito de solo socios (siempre `true` si el evento está abierto a todos, `false` sin sesión en un evento solo para socios) |
+| `GET` | `/eventos/{eventId}/inscripcion/estado` | Estado público de las inscripciones del evento; `is_open` indica si se admiten inscripciones ahora y `can_cancel` si se admiten cancelaciones ahora (las dos pasan a `false` al empezar el evento); `cancellation_closed_reason` dice por qué ya no se puede cancelar (`event_ended` una vez pasada la fecha de fin; antes, `event_started`, que también cubre un inicio desconocido y gana si además pasó la fecha límite; o `deadline_passed`) y es `null` mientras se puede; `meets_members_only` indica si el visitante actual cumple el requisito de solo socios (siempre `true` si el evento está abierto a todos, `false` sin sesión en un evento solo para socios); `participant_information` lleva las líneas de la información para los inscritos para quien puede verlas (lista vacía para los demás) y `participant_information_editor` (`{text, max_length}`) solo va a quien propuso el evento (`null` para los demás) |
 | `GET` | `/eventos/{eventId}/inscripcion` | Inscripción del usuario (requiere sesión) |
 | `POST` | `/eventos/{eventId}/inscripcion` | Inscribirse (requiere sesión; `notes`, `form_data`) |
 | `DELETE` | `/eventos/{eventId}/inscripcion` | Cancelar la inscripción (requiere sesión) |
+| `PUT` | `/eventos/{eventId}/inscripcion/informacion` | Cambiar la información para los inscritos (requiere sesión; `participant_information`); solo quien propuso el evento, con las inscripciones activadas: 403 a los demás, 422 si pasa de 1000 caracteres; 10 por minuto y 60 por hora por cuenta |
 | `GET` | `/mis-inscripciones` | Inscripciones del usuario, de la más reciente a la más antigua (requiere sesión) |
 | `GET` | `/eventos/{eventId}/encuestas` | Enlaces a las encuestas del evento para el usuario (requiere sesión): `{manageUrl, surveys: [{title, url, action}]}` o `null`; ver [Encuestas](#encuestas) |
 
-Las cuatro rutas `/eventos/{eventId}/inscripcion…` responden 404 con «Evento no encontrado» si el evento no existe o no está publicado, también a quien ya tenía una inscripción en él (las tres que exigen sesión responden antes 401 a un visitante sin sesión). Las acciones del panel no tienen esa restricción.
+Las rutas `/eventos/{eventId}/inscripcion…` responden 404 con «Evento no encontrado» si el evento no existe o no está publicado, también a quien ya tenía una inscripción en él (las que exigen sesión responden antes 401 a un visitante sin sesión). Las acciones del panel no tienen esa restricción.
 
 Las inscripciones que recibe el usuario nunca incluyen las notas internas del panel (`admin_notes`). Cada elemento de `/mis-inscripciones` lleva además `event` con `id`, `title`, `slug`, `start_date`, `end_date`, `location` y `url` (la ficha del evento), o `null` si el evento no está publicado.
 

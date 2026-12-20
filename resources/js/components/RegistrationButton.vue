@@ -2,6 +2,7 @@
 import { TriangleAlert } from '@lucide/vue';
 import LoadingSpinner from '@/components/ui/LoadingSpinner.vue';
 import HelpLink from '@/components/knowledge/HelpLink.vue';
+import ParticipantInformation from '@/components/records/ParticipantInformation.vue';
 import { ref, computed, onMounted, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Link, usePage } from '@inertiajs/vue3';
@@ -10,6 +11,7 @@ import { useVerificationGate } from '@/composables/useVerificationGate';
 import { useKnowledgeVisibility } from '@/composables/useKnowledgeVisibility';
 import type {
     CancellationClosedReason,
+    ParticipantInformationResponse,
     RegistrationConfig,
     UserRegistration,
     RegistrationFormData,
@@ -17,6 +19,7 @@ import type {
 import { isFinalState } from '../types/registration';
 import RegistrationStatus from './RegistrationStatus.vue';
 import RegistrationForm from './RegistrationForm.vue';
+import ParticipantInformationEditor from './ParticipantInformationEditor.vue';
 
 interface EventProp {
     id: string;
@@ -313,6 +316,12 @@ async function handleRegister(formData: RegistrationFormData): Promise<void> {
     }
 }
 
+// Whoever proposed the event saved its information for participants: the page shows it at once
+function onParticipantInformationSaved(data: ParticipantInformationResponse['data']): void {
+    if (config.value === null) return;
+    config.value = { ...config.value, ...data };
+}
+
 function promptCancel(): void {
     showCancelConfirm.value = true;
 }
@@ -491,6 +500,22 @@ onMounted(async () => {
             </span>
             <HelpLink v-if="isGuideVisible(HELP_GUIDE)" :guide="HELP_GUIDE" />
         </div>
+
+        <!-- The event's information for participants: the server sends lines only to whoever is
+             registered (confirmed or waiting) or organises it, and the editor only to its proposer -->
+        <ParticipantInformation
+            v-if="config"
+            :lines="config.participant_information ?? []"
+            :heading-level="2"
+            class="mt-4"
+        />
+        <ParticipantInformationEditor
+            v-if="config?.participant_information_editor"
+            :event-id="resolvedEventId"
+            :editor="config.participant_information_editor"
+            class="mt-3"
+            @saved="onParticipantInformationSaved"
+        />
 
         <!-- Cancel confirmation modal -->
         <Teleport to="body">

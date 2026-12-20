@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Modules\EventRegistrations\Tests\Feature\Notifications;
 
 use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
-use Illuminate\Contracts\Support\Htmlable;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Notification;
 use Modules\EventRegistrations\Application\Services\RegistrationNotificationServiceInterface;

@@ -32,7 +32,7 @@ final readonly class RegistrationReceivedEditableMail extends RegistrationEditab
         return 'registered_subject';
     }
 
-    protected function generalLine(): ?string
+    protected function generalLine(): string
     {
         return 'registered_pending';
     }

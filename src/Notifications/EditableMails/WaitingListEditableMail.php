@@ -32,7 +32,7 @@ final readonly class WaitingListEditableMail extends RegistrationEditableMail
         return 'waiting_list_subject';
     }
 
-    protected function generalLine(): ?string
+    protected function generalLine(): string
     {
         return 'waiting_list_info';
     }
