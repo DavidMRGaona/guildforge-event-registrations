@@ -97,7 +97,14 @@ trait BuildsEditableRegistrationMail
             return $this->previewSample->participantInformation;
         }
 
-        $config = app(EventRegistrationConfigRepositoryInterface::class)->findByEvent((string) $this->event->id);
+        // An event never stored has no information (and an empty id is no UUID to PostgreSQL)
+        $eventId = (string) $this->event->id;
+
+        if ($eventId === '') {
+            return null;
+        }
+
+        $config = app(EventRegistrationConfigRepositoryInterface::class)->findByEvent($eventId);
 
         return $config instanceof EventRegistrationConfig ? $config->confirmationMessage() : null;
     }
