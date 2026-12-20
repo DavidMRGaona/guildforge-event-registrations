@@ -162,6 +162,14 @@ final class EventSurveySubjectSourceTest extends ModuleTestCase
         $this->assertSame(SurveySubjectStatus::Ended, $this->source()->find($old->id)?->status);
     }
 
+    public function test_an_event_that_ended_exactly_a_week_ago_still_waits_for_its_announcement(): void
+    {
+        $weekAgo = $this->surveyableEvent('2029-12-29T08:00:00+00:00', '2029-12-29T12:00:00+00:00');
+        $this->registrant($weekAgo);
+
+        $this->assertSame(SurveySubjectStatus::Active, $this->source()->find($weekAgo->id)?->status);
+    }
+
     public function test_an_ended_event_whose_participants_cannot_be_read_waits_for_its_announcement(): void
     {
         $ended = $this->surveyableEvent('2030-01-05T10:00:00+00:00', '2030-01-05T12:00:00+00:00');

@@ -87,8 +87,8 @@ final readonly class EventSurveySubjectSource implements SurveySubjectSourceInte
      * Its end passed and surveys were told (EndedEventAnnouncer), or never will be: without
      * participants, or ended longer ago than the announcer looks back. Until it is announced,
      * what its organizers prepare waits for that end, as with any subject whose end is announced
-     * as it happens (DavidMRGaona/guildforge-surveys#160); so does it while its participants
-     * cannot be read.
+     * as it happens (DavidMRGaona/guildforge-surveys#160); within that week, so does it while
+     * its participants cannot be read. Past it, it has ended whatever they are.
      */
     private function hasEnded(EventModel $event, DateTimeImmutable $endsAt): bool
     {
