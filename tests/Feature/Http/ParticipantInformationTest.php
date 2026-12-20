@@ -4,13 +4,19 @@ declare(strict_types=1);
 
 namespace Modules\EventRegistrations\Tests\Feature\Http;
 
+use App\Application\Impersonation\Services\ImpersonationContextInterface;
+use App\Domain\Impersonation\Enums\ImpersonationMode;
 use App\Domain\Text\ParticipantInformation;
 use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use ArrayObject;
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
+use Modules\EventRegistrations\Application\Services\EventRegistrationServiceInterface;
 use Modules\EventRegistrations\Domain\Enums\RegistrationState;
 use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Models\EventRegistrationConfigModel;
 use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Models\EventRegistrationModel;
@@ -200,19 +206,107 @@ final class ParticipantInformationTest extends ModuleTestCase
         $this->putJson($this->informationUrl(), ['participant_information' => 'Otra cosa'])->assertUnauthorized();
     }
 
-    public function test_an_unpublished_event_or_one_without_registrations_is_not_found(): void
+    public function test_an_unpublished_event_is_not_found(): void
     {
         $draft = EventModel::factory()->create(['proposed_by' => $this->proposer->id, 'is_published' => false]);
         EventRegistrationConfigModel::create(['event_id' => $draft->id, 'registration_enabled' => true]);
-        $closed = EventModel::factory()->published()->create(['proposed_by' => $this->proposer->id]);
-        EventRegistrationConfigModel::create(['event_id' => $closed->id, 'registration_enabled' => false]);
 
         $this->actingAs($this->proposer)
             ->putJson("/eventos/{$draft->id}/inscripcion/informacion", ['participant_information' => 'Hola'])
             ->assertNotFound();
-        $this->actingAs($this->proposer)
+    }
+
+    public function test_without_registrations_the_proposer_is_told_why_it_cannot_be_edited(): void
+    {
+        $closed = EventModel::factory()->published()->create(['proposed_by' => $this->proposer->id]);
+        EventRegistrationConfigModel::create(['event_id' => $closed->id, 'registration_enabled' => false]);
+        $noConfig = EventModel::factory()->published()->create(['proposed_by' => $this->proposer->id]);
+
+        foreach ([$closed, $noConfig] as $event) {
+            $this->actingAs($this->proposer)
+                ->putJson("/eventos/{$event->id}/inscripcion/informacion", ['participant_information' => 'Hola'])
+                ->assertForbidden()
+                ->assertJsonPath('message', __('event-registrations::messages.errors.participant_information_without_registrations'));
+        }
+
+        // Somebody else is never told whether the event takes registrations
+        $this->actingAs(UserModel::factory()->create())
             ->putJson("/eventos/{$closed->id}/inscripcion/informacion", ['participant_information' => 'Hola'])
-            ->assertForbidden();
+            ->assertForbidden()
+            ->assertJsonPath('message', __('event-registrations::messages.errors.cannot_edit_participant_information'));
+    }
+
+    public function test_a_request_without_the_field_changes_nothing(): void
+    {
+        $this->actingAs($this->proposer)
+            ->putJson($this->informationUrl(), [])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('participant_information');
+
+        $this->assertSame(self::TEXT, EventRegistrationConfigModel::query()->findOrFail($this->event->id)->confirmation_message);
+    }
+
+    public function test_the_status_answers_for_one_person_and_is_never_cached(): void
+    {
+        foreach ([null, $this->proposer] as $viewer) {
+            $request = $viewer instanceof UserModel ? $this->actingAs($viewer) : $this;
+            $cacheControl = (string) $request->getJson($this->statusUrl())->assertOk()->headers->get('Cache-Control');
+
+            $this->assertStringContainsString('no-store', $cacheControl);
+            $this->assertStringContainsString('private', $cacheControl);
+        }
+    }
+
+    public function test_changing_it_never_reverts_a_config_change_saved_meanwhile(): void
+    {
+        // The panel saves another field right after the change read the config: it must stay
+        $saved = false;
+        DB::listen(function (QueryExecuted $query) use (&$saved): void {
+            if (! $saved && str_starts_with(strtolower($query->sql), 'select') && str_contains($query->sql, 'event_registrations_configs')) {
+                $saved = true;
+                DB::table('event_registrations_configs')->where('event_id', $this->event->id)->update(['max_participants' => 7]);
+            }
+        });
+
+        app(EventRegistrationServiceInterface::class)->updateParticipantInformation($this->event->id, 'Sala 9', (string) $this->proposer->id);
+
+        $config = EventRegistrationConfigModel::query()->findOrFail($this->event->id);
+        $this->assertSame('Sala 9', $config->confirmation_message);
+        $this->assertSame(7, $config->max_participants);
+    }
+
+    public function test_no_log_line_while_impersonating(): void
+    {
+        $this->app->instance(ImpersonationContextInterface::class, new class implements ImpersonationContextInterface
+        {
+            public function isActive(): bool
+            {
+                return true;
+            }
+
+            public function impersonator(): ?Authenticatable
+            {
+                return null;
+            }
+
+            public function target(): ?Authenticatable
+            {
+                return null;
+            }
+
+            public function mode(): ImpersonationMode
+            {
+                return ImpersonationMode::Simulate;
+            }
+        });
+        $logged = $this->listenToLog();
+
+        app(EventRegistrationServiceInterface::class)->updateParticipantInformation($this->event->id, 'Sala 9', (string) $this->proposer->id);
+
+        $this->assertSame([], array_values(array_filter(
+            $logged->getArrayCopy(),
+            static fn (MessageLogged $entry): bool => $entry->message === 'Event participant information changed',
+        )));
     }
 
     private function registered(RegistrationState $state): UserModel

@@ -60,21 +60,40 @@ final readonly class ParticipantInformationAccess
         }
     }
 
+    /** Somebody other than whoever proposed the event: never told whether it takes registrations */
+    public const string NOT_PROPOSER = 'not_proposer';
+
+    /** Whoever proposed it, while the event takes no registrations */
+    public const string WITHOUT_REGISTRATIONS = 'without_registrations';
+
     /**
      * Whoever proposed the event, while it takes registrations.
      */
     public function mayEdit(string $eventId, ?UserModel $user): bool
     {
+        return $this->editRefusal($eventId, $user) === null;
+    }
+
+    /**
+     * Why the person may not edit it from the site (self::NOT_PROPOSER or
+     * self::WITHOUT_REGISTRATIONS), null when they may. Fails closed.
+     */
+    public function editRefusal(string $eventId, ?UserModel $user): ?string
+    {
         if (! $user instanceof UserModel) {
-            return false;
+            return self::NOT_PROPOSER;
         }
 
         try {
+            if (! $this->proposed($eventId, $user)) {
+                return self::NOT_PROPOSER;
+            }
+
             $config = $this->configs->findByEvent($eventId);
 
-            return $config instanceof EventRegistrationConfig
-                && $config->isRegistrationEnabled()
-                && $this->proposed($eventId, $user);
+            return $config instanceof EventRegistrationConfig && $config->isRegistrationEnabled()
+                ? null
+                : self::WITHOUT_REGISTRATIONS;
         } catch (Throwable $exception) {
             Log::warning('Could not decide who edits the event participant information', [
                 'event_id' => $eventId,
@@ -82,7 +101,7 @@ final readonly class ParticipantInformationAccess
                 'exception' => $exception::class,
             ]);
 
-            return false;
+            return self::NOT_PROPOSER;
         }
     }
 

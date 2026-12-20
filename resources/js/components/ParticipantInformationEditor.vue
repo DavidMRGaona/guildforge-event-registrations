@@ -38,6 +38,7 @@ const saved = ref<string | null>(null);
 const editButton = ref<HTMLButtonElement | null>(null);
 const textarea = ref<HTMLTextAreaElement | null>(null);
 
+const statusMessage = computed(() => (editing.value ? '' : (saved.value ?? '')));
 const length = computed(() => [...text.value.replace(/\r\n?/g, '\n')].length);
 const tooLong = computed(() => length.value > props.editor.max_length);
 const describedBy = computed(() =>
@@ -124,12 +125,14 @@ async function save(): Promise<void> {
             {{ t('eventRegistrationsInformation.edit') }}
         </button>
 
+        <!-- Always in the page, so screen readers announce the text when it appears -->
         <p
-            v-if="saved !== null && !editing"
             role="status"
-            class="mt-2 text-center text-sm text-success"
+            data-testid="participant-information-status"
+            class="text-center text-sm text-success"
+            :class="{ 'mt-2': statusMessage !== '' }"
         >
-            {{ saved }}
+            {{ statusMessage }}
         </p>
 
         <form v-if="editing" class="space-y-2" novalidate @submit.prevent="save">

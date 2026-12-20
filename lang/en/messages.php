@@ -143,6 +143,7 @@ return [
 
     // Errors
     'errors' => [
+        'participant_information_without_registrations' => 'The information for participants can only be changed while the event takes registrations.',
         'cannot_edit_participant_information' => 'Only whoever proposed the event may change the information for participants.',
         'registration_closed' => 'Registration is closed',
         'event_full' => 'Event is full',
@@ -225,7 +226,6 @@ return [
         'date' => 'Date',
         'location' => 'Location',
         'view_event' => 'View event',
-        'organiser_message' => 'Message from the organiser',
         'view_events' => 'View events',
 
         // Confirmation email

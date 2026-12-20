@@ -133,6 +133,11 @@ describe('RegistrationButton information for participants', () => {
             })
         );
 
+        // The status region is there before anything is saved, so the message is announced
+        expect(
+            button.get('[data-testid="participant-information-status"]').attributes('role')
+        ).toBe('status');
+
         await button.get('[data-testid="participant-information-edit"]').trigger('click');
         const textarea = button.get('textarea');
         expect((textarea.element as HTMLTextAreaElement).value).toBe('Sala 3');
@@ -151,7 +156,9 @@ describe('RegistrationButton information for participants', () => {
         );
         expect(button.find('textarea').exists()).toBe(false);
         expect(button.get('section').text()).toContain('Sala 5');
-        expect(button.text()).toContain('Información para los inscritos guardada.');
+        expect(button.get('[data-testid="participant-information-status"]').text()).toBe(
+            'Información para los inscritos guardada.'
+        );
     });
 
     it('counts a line break once and refuses more than the maximum', async () => {

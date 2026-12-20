@@ -25,7 +25,8 @@ final class UpdateParticipantInformationRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'participant_information' => ParticipantInformationLength::rules(),
+            // Always sent, empty to remove it: a request without the field never blanks it
+            'participant_information' => ['present', ...ParticipantInformationLength::rules()],
         ];
     }
 

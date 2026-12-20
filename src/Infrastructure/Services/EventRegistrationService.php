@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\EventRegistrations\Infrastructure\Services;
 
+use App\Application\Impersonation\Services\ImpersonationContextInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
@@ -406,23 +407,39 @@ final readonly class EventRegistrationService implements EventRegistrationServic
 
         $this->configRepository->save($config);
 
-        // Edited at any time and never reviewed: who changed it and when stays in the log, never the text
         if ($config->confirmationMessage() !== $information) {
-            Log::info('Event participant information changed', [
-                'actor_id' => $dto->actorId,
-                'event_id' => $dto->eventId,
-            ]);
+            $this->logParticipantInformationChange($dto->actorId, $dto->eventId);
         }
     }
 
     public function updateParticipantInformation(string $eventId, ?string $text, string $actorId): void
     {
-        $this->updateConfig(new UpdateRegistrationConfigDTO(
-            eventId: $eventId,
-            confirmationMessage: $text,
-            fields: ['confirmation_message'],
-            actorId: $actorId,
-        ));
+        // The entity checks and normalizes the text; only its column is written
+        $config = $this->configRepository->findByEventOrDefault($eventId);
+        $before = $config->confirmationMessage();
+        $config->setConfirmationMessage($text);
+
+        $this->configRepository->updateConfirmationMessage($eventId, $config->confirmationMessage());
+
+        if ($config->confirmationMessage() !== $before) {
+            $this->logParticipantInformationChange($actorId, $eventId);
+        }
+    }
+
+    /**
+     * Edited at any time and never reviewed: who changed it and when stays in the log, never the
+     * text. Nothing while impersonating: a simulated change is undone with the request.
+     */
+    private function logParticipantInformationChange(?string $actorId, string $eventId): void
+    {
+        if (app(ImpersonationContextInterface::class)->isActive()) {
+            return;
+        }
+
+        Log::info('Event participant information changed', [
+            'actor_id' => $actorId,
+            'event_id' => $eventId,
+        ]);
     }
 
     public function getUserRegistration(string $eventId, string $userId): ?EventRegistrationResponseDTO

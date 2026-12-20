@@ -26,6 +26,9 @@ use Modules\EventRegistrations\Infrastructure\Services\ParticipantInformationAcc
 
 final class EventRegistrationController extends Controller
 {
+    /** An answer for the person asking (the information for participants): never kept by any cache */
+    private const string PERSONAL = 'no-store, private';
+
     public function __construct(
         private readonly EventRegistrationServiceInterface $registrationService,
         private readonly RegistrationQueryServiceInterface $queryService,
@@ -60,7 +63,7 @@ final class EventRegistrationController extends Controller
                 ),
                 ...$this->participantInformationFor($eventId, $status->confirmationMessage, $viewer),
             ],
-        ]);
+        ])->header('Cache-Control', self::PERSONAL);
     }
 
     /**
@@ -83,9 +86,13 @@ final class EventRegistrationController extends Controller
             return $this->eventNotFound();
         }
 
-        if (! $this->participantInformation->mayEdit($eventId, $user)) {
+        $refusal = $this->participantInformation->editRefusal($eventId, $user);
+
+        if ($refusal !== null) {
             return response()->json([
-                'message' => __('event-registrations::messages.errors.cannot_edit_participant_information'),
+                'message' => $refusal === ParticipantInformationAccess::WITHOUT_REGISTRATIONS
+                    ? __('event-registrations::messages.errors.participant_information_without_registrations')
+                    : __('event-registrations::messages.errors.cannot_edit_participant_information'),
             ], 403);
         }
 
@@ -96,7 +103,7 @@ final class EventRegistrationController extends Controller
         return response()->json([
             'data' => $this->participantInformationFor($eventId, $status->confirmationMessage, $user),
             'message' => __('event-registrations::messages.success.participant_information_saved'),
-        ]);
+        ])->header('Cache-Control', self::PERSONAL);
     }
 
     /**

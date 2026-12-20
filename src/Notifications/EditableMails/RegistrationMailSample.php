@@ -21,6 +21,8 @@ final readonly class RegistrationMailSample
 
     public const string REGISTRATION_ID = '00000000-0000-7000-8000-000000000001';
 
+    public const string USER_ID = '00000000-0000-7000-8000-000000000002';
+
     public const int POSITION = 3;
 
     private function __construct(
@@ -55,7 +57,7 @@ final readonly class RegistrationMailSample
         return new EventRegistration(
             id: EventRegistrationId::fromString(self::REGISTRATION_ID),
             eventId: self::EVENT_ID,
-            userId: self::EVENT_ID,
+            userId: self::USER_ID,
             state: $state,
             position: $state === RegistrationState::WaitingList ? self::POSITION : null,
         );

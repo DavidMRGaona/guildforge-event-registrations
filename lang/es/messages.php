@@ -143,6 +143,7 @@ return [
 
     // Errors
     'errors' => [
+        'participant_information_without_registrations' => 'La información para los inscritos solo se puede cambiar mientras el evento tiene las inscripciones activadas.',
         'cannot_edit_participant_information' => 'Solo quien propuso el evento puede cambiar la información para los inscritos.',
         'registration_closed' => 'Las inscripciones están cerradas',
         'event_full' => 'El evento está completo',
@@ -225,7 +226,6 @@ return [
         'date' => 'Fecha',
         'location' => 'Ubicación',
         'view_event' => 'Ver evento',
-        'organiser_message' => 'Mensaje de quien organiza',
         'view_events' => 'Ver eventos',
 
         // Confirmation email
