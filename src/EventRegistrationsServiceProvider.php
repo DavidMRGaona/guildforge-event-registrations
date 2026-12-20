@@ -8,6 +8,7 @@ use App\Application\Activity\Contracts\ActivitySourceInterface;
 use App\Application\Analytics\DTOs\UsageEventDefinitionDTO;
 use App\Application\Authorization\Services\AuthorizationServiceInterface;
 use App\Application\Calendar\Contracts\CalendarAttendanceSourceInterface;
+use App\Application\EventParticipants\Contracts\EventParticipantSourceInterface;
 use App\Application\Mail\DTOs\MailCategoryDTO;
 use App\Application\Mail\Services\MailSubjectMuteServiceInterface;
 use App\Application\Modules\DTOs\PermissionDTO;
@@ -53,6 +54,7 @@ use Modules\EventRegistrations\Infrastructure\Activity\AnnouncesActivityChanges;
 use Modules\EventRegistrations\Infrastructure\Activity\EventActivitySource;
 use Modules\EventRegistrations\Infrastructure\Analytics\RegistrationUsage;
 use Modules\EventRegistrations\Infrastructure\Calendar\EventAttendanceSource;
+use Modules\EventRegistrations\Infrastructure\EventParticipants\RegistrationEventParticipantSource;
 use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Models\EventRegistrationConfigModel;
 use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Models\EventRegistrationModel;
 use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Repositories\EloquentEventRegistrationConfigRepository;
@@ -465,7 +467,17 @@ final class EventRegistrationsServiceProvider extends ModuleServiceProvider
     }
 
     /**
-     * Events with registrations as survey subjects, for the surveys module when it is installed.
+     * Who took part in an event through its registrations, for the event's surveys (core >= 3.109).
+     *
+     * @return array<class-string<EventParticipantSourceInterface>>
+     */
+    public function registerEventParticipantSources(): array
+    {
+        return [RegistrationEventParticipantSource::class];
+    }
+
+    /**
+     * Published events as survey subjects, for the surveys module when it is installed.
      *
      * @return array<class-string<SurveySubjectSourceInterface>>
      */
