@@ -22,6 +22,7 @@ use Modules\EventRegistrations\Notifications\Concerns\BuildsEditableRegistration
 use Modules\EventRegistrations\Notifications\Concerns\DeliversSiteNotice;
 use Modules\EventRegistrations\Notifications\EditableMails\RegistrationMailSample;
 use Modules\EventRegistrations\Notifications\EditableMails\WaitingListPromotedEditableMail;
+use Modules\EventRegistrations\Notifications\Support\LiteralLine;
 
 /**
  * A spot opened and the waiting registration took it: the «Plaza disponible» editable mail
@@ -59,11 +60,9 @@ final class WaitingListPromotedNotification extends Notification implements HasM
 
         $message = EditableMailMessage::subject(new MailMessage, $content, __('event-registrations::messages.emails.promoted_subject', [
             'event' => $this->event->title,
-        ]))
-            ->greeting(__('event-registrations::messages.emails.greeting', [
-                'name' => $name,
-            ]))
-            ->line(__('event-registrations::messages.emails.promoted_body', [
+        ]));
+        LiteralLine::greet($message, 'event-registrations::messages.emails.greeting', ['name' => $name])
+            ->line(LiteralLine::trans('event-registrations::messages.emails.promoted_body', [
                 'event' => $this->event->title,
             ]));
 

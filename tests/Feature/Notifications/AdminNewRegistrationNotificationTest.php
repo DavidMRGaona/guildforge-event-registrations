@@ -6,6 +6,7 @@ namespace Modules\EventRegistrations\Tests\Feature\Notifications;
 
 use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
+use Illuminate\Mail\Markdown;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Modules\EventRegistrations\Domain\Entities\EventRegistration;
@@ -40,7 +41,7 @@ final class AdminNewRegistrationNotificationTest extends ModuleTestCase
         $registrant = UserModel::factory()->create(['name' => 'Account Name', 'display_name' => 'Public Name']);
         $notification = $this->notificationFor($registrant);
 
-        $body = implode("\n", $notification->toMail($this->mailbox())->introLines);
+        $body = $this->text($notification->toMail($this->mailbox()));
 
         $this->assertStringContainsString('Public Name', $body);
         $this->assertStringNotContainsString('Account Name', $body);
@@ -51,9 +52,15 @@ final class AdminNewRegistrationNotificationTest extends ModuleTestCase
     {
         $registrant = UserModel::factory()->create(['name' => 'Account Name', 'display_name' => null]);
 
-        $body = implode("\n", $this->mailFor($registrant)->introLines);
+        $body = $this->text($this->mailFor($registrant));
 
         $this->assertStringContainsString('Account Name', $body);
+    }
+
+    /** The mail's plain text: lines naming what people write may be parts with their own text */
+    private function text(MailMessage $mail): string
+    {
+        return (string) $this->app->make(Markdown::class)->renderText((string) $mail->markdown, $mail->data());
     }
 
     private function mailFor(UserModel $registrant): MailMessage

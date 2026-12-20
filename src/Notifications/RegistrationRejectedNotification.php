@@ -21,6 +21,7 @@ use Modules\EventRegistrations\Notifications\Concerns\BuildsEditableRegistration
 use Modules\EventRegistrations\Notifications\Concerns\DeliversSiteNotice;
 use Modules\EventRegistrations\Notifications\EditableMails\RegistrationMailSample;
 use Modules\EventRegistrations\Notifications\EditableMails\RegistrationRejectedEditableMail;
+use Modules\EventRegistrations\Notifications\Support\LiteralLine;
 
 /**
  * The organisers rejected the registration: the «Inscripción rechazada» editable mail, only text
@@ -57,11 +58,9 @@ final class RegistrationRejectedNotification extends Notification implements Has
 
         $message = EditableMailMessage::subject(new MailMessage, $content, __('event-registrations::messages.emails.rejected_subject', [
             'event' => $this->event->title,
-        ]))
-            ->greeting(__('event-registrations::messages.emails.greeting', [
-                'name' => $name,
-            ]))
-            ->line(__('event-registrations::messages.emails.rejected_body', [
+        ]));
+        LiteralLine::greet($message, 'event-registrations::messages.emails.greeting', ['name' => $name])
+            ->line(LiteralLine::trans('event-registrations::messages.emails.rejected_body', [
                 'event' => $this->event->title,
             ]));
 

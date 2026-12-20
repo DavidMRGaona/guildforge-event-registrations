@@ -20,6 +20,7 @@ use Modules\EventRegistrations\Notifications\Concerns\BuildsEditableRegistration
 use Modules\EventRegistrations\Notifications\Concerns\DeliversSiteNotice;
 use Modules\EventRegistrations\Notifications\EditableMails\EventReminderEditableMail;
 use Modules\EventRegistrations\Notifications\EditableMails\RegistrationMailSample;
+use Modules\EventRegistrations\Notifications\Support\LiteralLine;
 
 /**
  * The reminder before the event: the «Recordatorio» editable mail (event-registrations#151).
@@ -57,13 +58,13 @@ final class EventReminderNotification extends Notification implements HasMailCat
         $message = EditableMailMessage::subject(new MailMessage, $content, __('event-registrations::messages.emails.reminder_subject', [
             'event' => $this->event->title,
             'date' => $date,
-        ]))
-            ->greeting(__('event-registrations::messages.emails.greeting', ['name' => $name]))
-            ->line(__('event-registrations::messages.emails.reminder_body', [
+        ]));
+        LiteralLine::greet($message, 'event-registrations::messages.emails.greeting', ['name' => $name])
+            ->line(LiteralLine::trans('event-registrations::messages.emails.reminder_body', [
                 'event' => $this->event->title,
                 'date' => $date,
             ]))
-            ->when($this->event->location, fn (MailMessage $mail): MailMessage => $mail->line('**'.__('event-registrations::messages.emails.location').':** '.$this->event->location));
+            ->when($this->event->location, fn (MailMessage $mail): MailMessage => $mail->line(LiteralLine::labelled(__('event-registrations::messages.emails.location'), (string) $this->event->location)));
 
         $this->addOrganiserMessage($message, $this->participantInformation());
         EditableMailMessage::body($message, $content, static fn (MailMessage $mail): MailMessage => $mail

@@ -21,6 +21,7 @@ use Modules\EventRegistrations\Notifications\Concerns\BuildsEditableRegistration
 use Modules\EventRegistrations\Notifications\Concerns\DeliversSiteNotice;
 use Modules\EventRegistrations\Notifications\EditableMails\RegistrationCancelledEditableMail;
 use Modules\EventRegistrations\Notifications\EditableMails\RegistrationMailSample;
+use Modules\EventRegistrations\Notifications\Support\LiteralLine;
 
 /**
  * The registration was cancelled: the «Inscripción cancelada» editable mail, only text
@@ -57,11 +58,9 @@ final class RegistrationCancelledNotification extends Notification implements Ha
 
         $message = EditableMailMessage::subject(new MailMessage, $content, __('event-registrations::messages.emails.cancelled_subject', [
             'event' => $this->event->title,
-        ]))
-            ->greeting(__('event-registrations::messages.emails.greeting', [
-                'name' => $name,
-            ]))
-            ->line(__('event-registrations::messages.emails.cancelled_body', [
+        ]));
+        LiteralLine::greet($message, 'event-registrations::messages.emails.greeting', ['name' => $name])
+            ->line(LiteralLine::trans('event-registrations::messages.emails.cancelled_body', [
                 'event' => $this->event->title,
             ]));
 

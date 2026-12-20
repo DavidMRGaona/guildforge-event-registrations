@@ -24,6 +24,7 @@ use Modules\EventRegistrations\Notifications\EditableMails\RegistrationConfirmed
 use Modules\EventRegistrations\Notifications\EditableMails\RegistrationMailSample;
 use Modules\EventRegistrations\Notifications\EditableMails\RegistrationReceivedEditableMail;
 use Modules\EventRegistrations\Notifications\EditableMails\WaitingListEditableMail;
+use Modules\EventRegistrations\Notifications\Support\LiteralLine;
 
 /**
  * The mail sent on sign-up, which says the resulting state. Each state is its own editable mail
@@ -64,11 +65,9 @@ final class UserRegisteredNotification extends Notification implements HasMailCa
 
         $message = EditableMailMessage::subject(new MailMessage, $content, __($this->subjectKey(), [
             'event' => $this->event->title,
-        ]))
-            ->greeting(__('event-registrations::messages.emails.greeting', [
-                'name' => $name,
-            ]))
-            ->line(__($this->bodyKey(), [
+        ]));
+        LiteralLine::greet($message, 'event-registrations::messages.emails.greeting', ['name' => $name])
+            ->line(LiteralLine::trans($this->bodyKey(), [
                 'event' => $this->event->title,
             ]));
 

@@ -11,6 +11,7 @@ use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use DateTimeImmutable;
+use Illuminate\Mail\Markdown;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Modules\EventRegistrations\Application\DTOs\EventRegistrationResponseDTO;
@@ -143,7 +144,8 @@ final class UtcStorageTest extends ModuleTestCase
             default => (new UserRegisteredNotification($event, $registration))->toMail($user),
         };
 
-        $text = implode("\n", [$mail->subject, ...$mail->introLines]);
+        // The plain text as sent: lines naming the event may be parts with their own text
+        $text = $mail->subject."\n".$this->app->make(Markdown::class)->renderText((string) $mail->markdown, $mail->data());
 
         $this->assertStringContainsString('01/07/2026 12:00', $text);
         $this->assertStringNotContainsString('10:00', $text);
