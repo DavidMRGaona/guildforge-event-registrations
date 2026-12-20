@@ -10,6 +10,7 @@ use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Domain\Mail\Content\MailContentDocument;
 use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
 use App\Notifications\Support\EditableMailMessage;
+use App\Notifications\Support\LiteralMailLine;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -24,7 +25,6 @@ use Modules\EventRegistrations\Notifications\EditableMails\RegistrationConfirmed
 use Modules\EventRegistrations\Notifications\EditableMails\RegistrationMailSample;
 use Modules\EventRegistrations\Notifications\EditableMails\RegistrationReceivedEditableMail;
 use Modules\EventRegistrations\Notifications\EditableMails\WaitingListEditableMail;
-use Modules\EventRegistrations\Notifications\Support\LiteralLine;
 
 /**
  * The mail sent on sign-up, which says the resulting state. Each state is its own editable mail
@@ -66,8 +66,8 @@ final class UserRegisteredNotification extends Notification implements HasMailCa
         $message = EditableMailMessage::subject(new MailMessage, $content, __($this->subjectKey(), [
             'event' => $this->event->title,
         ]));
-        LiteralLine::greet($message, 'event-registrations::messages.emails.greeting', ['name' => $name])
-            ->line(LiteralLine::trans($this->bodyKey(), [
+        LiteralMailLine::greeting($message, 'event-registrations::messages.emails.greeting', ['name' => $name])
+            ->line(LiteralMailLine::translated($this->bodyKey(), [
                 'event' => $this->event->title,
             ]));
 

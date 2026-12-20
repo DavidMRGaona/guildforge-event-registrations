@@ -6,13 +6,13 @@ namespace Modules\EventRegistrations\Notifications;
 
 use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
+use App\Notifications\Support\LiteralMailLine;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Modules\EventRegistrations\Domain\Entities\EventRegistration;
 use Modules\EventRegistrations\Domain\Enums\RegistrationState;
-use Modules\EventRegistrations\Notifications\Support\LiteralLine;
 
 /**
  * The notice to the address typed in the event's «Email de notificación». That address may belong to
@@ -44,7 +44,7 @@ final class AdminNewRegistrationNotification extends Notification implements Sho
                 'event' => $this->event->title,
             ]))
             ->greeting(__('event-registrations::messages.emails.admin_greeting'))
-            ->line(LiteralLine::trans('event-registrations::messages.emails.admin_new_registration_body', [
+            ->line(LiteralMailLine::translated('event-registrations::messages.emails.admin_new_registration_body', [
                 'user' => $this->registrantName(),
                 'email' => $this->user->email,
                 'event' => $this->event->title,

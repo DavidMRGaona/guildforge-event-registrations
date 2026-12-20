@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\EventRegistrations\Tests\Feature\Notifications;
 
+use App\Application\Services\TimezoneServiceInterface;
 use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Carbon\CarbonImmutable;
@@ -38,6 +39,8 @@ final class RegistrationMailsMarkdownTest extends ModuleTestCase
 
     private const string LINK = '[x](https://example.com)';
 
+    private EventModel $lastEvent;
+
     /**
      * @return array<string, array{string}>
      */
@@ -45,8 +48,13 @@ final class RegistrationMailsMarkdownTest extends ModuleTestCase
     {
         return [
             'link' => [self::LINK],
+            'image' => ['![i](https://example.com/i.png)'],
             'asterisks' => ['Rol *uno* y **dos**'],
             'underscores' => ['Rol _uno_ y __dos__'],
+            'html' => ['<script>alert(1)</script> & <b>dos</b>'],
+            'autolink' => ['<https://example.com>'],
+            'backticks' => ['Rol `uno` y ``dos``'],
+            'backslashes' => ['Sala \\*uno\\* C:\\Rol'],
             'other punctuation' => ['Mesa (v. 2) - #1 + {3} | ~4~ `5`!'],
         ];
     }
@@ -120,6 +128,42 @@ final class RegistrationMailsMarkdownTest extends ModuleTestCase
         $this->assertLiteral($value, $this->adminMail(event: ['title' => $value]));
     }
 
+    /**
+     * Everyday punctuation (a dot, a dash, brackets, an ampersand) is escaped in the HTML part only:
+     * both parts read as they did when the values went in as they were.
+     */
+    public function test_everyday_punctuation_leaves_the_mails_as_they_were(): void
+    {
+        $title = 'D&D 5e: sesión 1. (iniciación) - mesa #2!';
+        $location = 'Sala 1.2 - planta (baja)';
+        $name = 'Ana-María O. Pérez';
+        $e = 'event-registrations::messages.emails.';
+
+        foreach (['received', 'reminder'] as $mail) {
+            $sent = $this->mail($mail, event: ['title' => $title, 'location' => $location], user: ['name' => $name]);
+            $date = app(TimezoneServiceInterface::class)->format($this->lastEvent->start_date);
+            $url = url('/eventos/'.$this->lastEvent->slug);
+            $before = (new MailMessage)->greeting(__($e.'greeting', ['name' => $name]));
+
+            $before = $mail === 'received'
+                ? $before->subject(__($e.'registered_subject', ['event' => $title]))
+                    ->line(__($e.'registered_body', ['event' => $title]))
+                    ->line(__($e.'registered_pending'))
+                    ->line(__($e.'event_details'))
+                    ->line('**'.__($e.'date').':** '.$date)
+                    ->line('**'.__($e.'location').':** '.$location)
+                    ->action(__($e.'view_event'), $url)
+                : $before->subject(__($e.'reminder_subject', ['event' => $title, 'date' => $date]))
+                    ->line(__($e.'reminder_body', ['event' => $title, 'date' => $date]))
+                    ->line('**'.__($e.'location').':** '.$location)
+                    ->line(__($e.'reminder_cancel'))
+                    ->action(__($e.'view_event'), $url);
+
+            $this->assertSame($this->html($before), $this->html($sent), $mail);
+            $this->assertSame($this->text($before), $this->text($sent), $mail);
+        }
+    }
+
     public function test_plain_values_keep_plain_lines(): void
     {
         $message = $this->mail('received');
@@ -137,18 +181,26 @@ final class RegistrationMailsMarkdownTest extends ModuleTestCase
         return ['received', 'registered-confirmed', 'waiting-list', 'confirmed', 'promoted', 'reminder', 'rejected', 'cancelled'];
     }
 
+    /**
+     * Shown as written in both parts, once escaped: no link, image, emphasis, code or tag, and no
+     * backslash but the ones the value has.
+     */
     private function assertLiteral(string $value, MailMessage $message): void
     {
         $html = $this->html($message);
         $text = $this->text($message);
+        $shownInHtml = substr_count($html, e($value));
+        $shownInText = substr_count($text, $value);
 
-        $this->assertStringContainsString(e($value), $html);
-        $this->assertStringNotContainsString('href="https://example.com"', $html);
-        $this->assertDoesNotMatchRegularExpression('~<(em|strong|code|del|s)>(uno|dos|4|5)</\1>~', $html);
-        $this->assertStringNotContainsString('\\', $html);
+        $this->assertGreaterThan(0, $shownInHtml, 'The value is not in the HTML as written');
+        $this->assertDoesNotMatchRegularExpression('~href="https://example\.com|<img\b|<script\b|<b>dos~', $html);
+        $this->assertDoesNotMatchRegularExpression('~<(em|strong|code|del|s)\b[^>]*>(uno|dos|4|5)</\1>~', $html);
+        $this->assertStringNotContainsString('&amp;amp;', $html);
+        $this->assertStringNotContainsString('&amp;lt;', $html);
+        $this->assertSame($shownInHtml * substr_count($value, '\\'), substr_count($html, '\\'));
 
-        $this->assertStringContainsString($value, $text);
-        $this->assertStringNotContainsString('\\', $text);
+        $this->assertGreaterThan(0, $shownInText, 'The value is not in the plain text as written');
+        $this->assertSame($shownInText * substr_count($value, '\\'), substr_count($text, '\\'));
     }
 
     /**
@@ -207,7 +259,7 @@ final class RegistrationMailsMarkdownTest extends ModuleTestCase
      */
     private function event(array $attributes): EventModel
     {
-        return EventModel::factory()->published()->create([
+        return $this->lastEvent = EventModel::factory()->published()->create([
             'title' => 'Jornada de rol',
             'location' => 'Sala 2',
             'start_date' => CarbonImmutable::now()->addWeek()->setTime(17, 0),

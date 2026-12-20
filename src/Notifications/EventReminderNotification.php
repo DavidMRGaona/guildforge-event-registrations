@@ -10,6 +10,7 @@ use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Domain\Mail\Content\MailContentDocument;
 use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
 use App\Notifications\Support\EditableMailMessage;
+use App\Notifications\Support\LiteralMailLine;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -20,7 +21,6 @@ use Modules\EventRegistrations\Notifications\Concerns\BuildsEditableRegistration
 use Modules\EventRegistrations\Notifications\Concerns\DeliversSiteNotice;
 use Modules\EventRegistrations\Notifications\EditableMails\EventReminderEditableMail;
 use Modules\EventRegistrations\Notifications\EditableMails\RegistrationMailSample;
-use Modules\EventRegistrations\Notifications\Support\LiteralLine;
 
 /**
  * The reminder before the event: the «Recordatorio» editable mail (event-registrations#151).
@@ -59,12 +59,12 @@ final class EventReminderNotification extends Notification implements HasMailCat
             'event' => $this->event->title,
             'date' => $date,
         ]));
-        LiteralLine::greet($message, 'event-registrations::messages.emails.greeting', ['name' => $name])
-            ->line(LiteralLine::trans('event-registrations::messages.emails.reminder_body', [
+        LiteralMailLine::greeting($message, 'event-registrations::messages.emails.greeting', ['name' => $name])
+            ->line(LiteralMailLine::translated('event-registrations::messages.emails.reminder_body', [
                 'event' => $this->event->title,
                 'date' => $date,
             ]))
-            ->when($this->event->location, fn (MailMessage $mail): MailMessage => $mail->line(LiteralLine::labelled(__('event-registrations::messages.emails.location'), (string) $this->event->location)));
+            ->when($this->event->location, fn (MailMessage $mail): MailMessage => $mail->line(LiteralMailLine::labelled(__('event-registrations::messages.emails.location'), (string) $this->event->location)));
 
         $this->addOrganiserMessage($message, $this->participantInformation());
         EditableMailMessage::body($message, $content, static fn (MailMessage $mail): MailMessage => $mail

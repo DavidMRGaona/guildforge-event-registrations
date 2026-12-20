@@ -10,6 +10,7 @@ use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Domain\Mail\Content\MailContentDocument;
 use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
 use App\Notifications\Support\EditableMailMessage;
+use App\Notifications\Support\LiteralMailLine;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -22,7 +23,6 @@ use Modules\EventRegistrations\Notifications\Concerns\BuildsEditableRegistration
 use Modules\EventRegistrations\Notifications\Concerns\DeliversSiteNotice;
 use Modules\EventRegistrations\Notifications\EditableMails\RegistrationConfirmedEditableMail;
 use Modules\EventRegistrations\Notifications\EditableMails\RegistrationMailSample;
-use Modules\EventRegistrations\Notifications\Support\LiteralLine;
 
 /**
  * The organisers confirmed the registration: the «Inscripción confirmada» editable mail
@@ -61,8 +61,8 @@ final class RegistrationConfirmedNotification extends Notification implements Ha
         $message = EditableMailMessage::subject(new MailMessage, $content, __('event-registrations::messages.emails.confirmed_subject', [
             'event' => $this->event->title,
         ]));
-        LiteralLine::greet($message, 'event-registrations::messages.emails.greeting', ['name' => $name])
-            ->line(LiteralLine::trans('event-registrations::messages.emails.confirmed_body', [
+        LiteralMailLine::greeting($message, 'event-registrations::messages.emails.greeting', ['name' => $name])
+            ->line(LiteralMailLine::translated('event-registrations::messages.emails.confirmed_body', [
                 'event' => $this->event->title,
             ]));
 
