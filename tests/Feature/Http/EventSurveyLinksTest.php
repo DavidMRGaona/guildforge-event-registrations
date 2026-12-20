@@ -82,17 +82,26 @@ final class EventSurveyLinksTest extends ModuleTestCase
             ->assertExactJson(['data' => null]);
     }
 
-    public function test_an_event_not_offered_gives_null_and_never_asks_the_contract(): void
+    public function test_an_unpublished_event_gives_null_and_never_asks_the_contract(): void
     {
         $hidden = $this->surveyableEvent('2030-01-10T16:00:00+00:00', '2030-01-10T20:00:00+00:00', published: false);
-        $disabled = $this->surveyableEvent('2030-01-10T16:00:00+00:00', '2030-01-10T20:00:00+00:00', ['registration_enabled' => false]);
         $this->fakeLinks(new SurveySubjectLinksDTO(manageUrl: 'https://example.com/encuestas'));
         $user = UserModel::factory()->create();
 
         $this->actingAs($user)->getJson($this->url($hidden->id))->assertOk()->assertExactJson(['data' => null]);
-        $this->actingAs($user)->getJson($this->url($disabled->id))->assertOk()->assertExactJson(['data' => null]);
 
         $this->assertSame([], $this->asked->getArrayCopy());
+    }
+
+    public function test_a_published_event_without_registrations_has_its_links_too(): void
+    {
+        // Its participants may come from another module: the tables played at it, say
+        $disabled = $this->surveyableEvent('2030-01-10T16:00:00+00:00', '2030-01-10T20:00:00+00:00', ['registration_enabled' => false]);
+        $this->fakeLinks(new SurveySubjectLinksDTO(manageUrl: 'https://example.com/encuestas'));
+
+        $this->actingAs(UserModel::factory()->create())->getJson($this->url($disabled->id))
+            ->assertOk()
+            ->assertJsonPath('data.manageUrl', 'https://example.com/encuestas');
     }
 
     public function test_a_visitor_gets_no_links(): void

@@ -5,28 +5,32 @@ declare(strict_types=1);
 namespace Modules\EventRegistrations\Infrastructure\Surveys;
 
 use App\Application\Authorization\Services\AuthorizationServiceInterface;
+use App\Application\EventParticipants\DTOs\EventGuestDTO;
+use App\Application\EventParticipants\Services\EventParticipantsInterface;
 use App\Application\Services\TimezoneServiceInterface;
 use App\Application\Surveys\Contracts\SurveySubjectSourceInterface;
 use App\Application\Surveys\DTOs\SurveyAudienceDTO;
+use App\Application\Surveys\DTOs\SurveyGuestDTO;
 use App\Application\Surveys\DTOs\SurveySubjectAttributeDTO;
 use App\Application\Surveys\DTOs\SurveySubjectDTO;
 use App\Application\Surveys\Enums\SurveySubjectStatus;
 use App\Infrastructure\Authorization\Services\PermissionHolderFinder;
 use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
+use DateInterval;
 use DateTimeImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Modules\EventRegistrations\Domain\Enums\RegistrationState;
 use Modules\EventRegistrations\Domain\Services\Clock;
 use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Models\EventRegistrationConfigModel;
-use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Models\EventRegistrationModel;
+use RuntimeException;
 
 /**
- * Events with registrations as survey subjects, through the core's contract: the surveys module,
- * when installed, asks it and nothing here depends on it. Events have no organizer of their own,
- * so their surveys are managed by whoever holds the module's survey permission; the confirmed
- * registrations are asked to answer.
+ * Published events as survey subjects, through the core's contract: the surveys module, when
+ * installed, asks it and nothing here depends on it. Events have no organizer of their own, so
+ * their surveys are managed by whoever holds the module's survey permission. Whoever took part
+ * is asked to answer: the confirmed registrations and what other modules say (the players and
+ * directors of its tables, say), as the core's event participants join them (core#1004).
  */
 final readonly class EventSurveySubjectSource implements SurveySubjectSourceInterface
 {
@@ -41,6 +45,7 @@ final readonly class EventSurveySubjectSource implements SurveySubjectSourceInte
         private TimezoneServiceInterface $timezone,
         private AuthorizationServiceInterface $authorization,
         private PermissionHolderFinder $holders,
+        private EventParticipantsInterface $participants,
     ) {}
 
     public function sourceType(): string
@@ -79,21 +84,33 @@ final readonly class EventSurveySubjectSource implements SurveySubjectSourceInte
     }
 
     /**
-     * Its end passed and surveys were told (EndedEventAnnouncer, hourly), or nobody would be:
-     * without confirmed registrations it is never announced. Until it is announced, what its
-     * organizers prepare waits for that end, as with any subject whose end is announced as it
-     * happens (DavidMRGaona/guildforge-surveys#160).
+     * Its end passed and surveys were told (EndedEventAnnouncer), or never will be: without
+     * participants, or ended longer ago than the announcer looks back. Until it is announced,
+     * what its organizers prepare waits for that end, as with any subject whose end is announced
+     * as it happens (DavidMRGaona/guildforge-surveys#160); within that week, so does it while
+     * its participants cannot be read. Past it, it has ended whatever they are.
      */
     private function hasEnded(EventModel $event, DateTimeImmutable $endsAt): bool
     {
-        if ($endsAt > $this->timezone->toStorage($this->clock->now())) {
+        $now = $this->timezone->toStorage($this->clock->now());
+        if ($endsAt > $now) {
             return false;
         }
 
-        return DB::table(EndedEventAnnouncer::TABLE)->where('event_id', $event->id)->exists()
-            || ! EventRegistrationModel::query()->where('event_id', $event->id)->where('state', RegistrationState::Confirmed->value)->exists();
+        if (DB::table(EndedEventAnnouncer::TABLE)->where('event_id', $event->id)->exists()
+            || $endsAt < $now->sub(new DateInterval(EndedEventAnnouncer::WINDOW))) {
+            return true;
+        }
+
+        $participants = $this->participants->participantsOf($event->id);
+
+        return $participants->isRead() && $participants->count() === 0;
     }
 
+    /**
+     * @throws RuntimeException when the participants cannot be read: the survey must not open to
+     *                          some of them, nor to nobody, and opening is tried again later
+     */
     public function audience(string $subjectId): SurveyAudienceDTO
     {
         $event = $this->events->find($subjectId);
@@ -101,17 +118,18 @@ final readonly class EventSurveySubjectSource implements SurveySubjectSourceInte
             return SurveyAudienceDTO::empty();
         }
 
-        $userIds = array_values(EventRegistrationModel::query()
-            ->where('event_id', $event->id)
-            ->where('state', RegistrationState::Confirmed->value)
-            // An anonymised account keeps only a placeholder address
-            ->whereHas('user', fn ($user) => $user->whereNull('anonymized_at'))
-            ->orderBy('created_at')
-            ->pluck('user_id')
-            ->map(static fn (mixed $id): string => (string) $id)
-            ->all());
+        $participants = $this->participants->participantsOf($event->id);
+        if (! $participants->isRead()) {
+            throw new RuntimeException('The participants of this event cannot be read right now.');
+        }
 
-        return new SurveyAudienceDTO(userIds: $userIds, guests: []);
+        return new SurveyAudienceDTO(
+            userIds: $participants->userIds,
+            guests: array_map(
+                static fn (EventGuestDTO $guest): SurveyGuestDTO => new SurveyGuestDTO($guest->reference, $guest->displayName, $guest->email),
+                $participants->guests,
+            ),
+        );
     }
 
     public function canManage(string $userId, string $subjectId): bool

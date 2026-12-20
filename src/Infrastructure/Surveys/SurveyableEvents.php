@@ -7,11 +7,11 @@ namespace Modules\EventRegistrations\Infrastructure\Surveys;
 use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
-use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Models\EventRegistrationConfigModel;
 
 /**
- * The events offered as survey subjects: published, with registrations on. An event without
- * registrations has nobody to ask.
+ * The events offered as survey subjects: the published ones. Who is asked to answer comes from
+ * the core's event participants (core#1004), so an event whose people come through another
+ * module (the tables played at it, say) is offered as well as one with registrations.
  */
 final readonly class SurveyableEvents
 {
@@ -20,9 +20,7 @@ final readonly class SurveyableEvents
      */
     public function query(): Builder
     {
-        return EventModel::query()
-            ->where('is_published', true)
-            ->whereIn('id', EventRegistrationConfigModel::query()->where('registration_enabled', true)->select('event_id'));
+        return EventModel::query()->where('is_published', true);
     }
 
     public function find(string $eventId): ?EventModel

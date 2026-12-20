@@ -14,12 +14,12 @@ Inscripciones a los eventos de GuildForge: aforo, lista de espera con promoción
 - **Emails**: inscripción recibida (con la posición si queda en lista de espera), confirmación desde el panel, plaza liberada y cancelación; aviso opcional a un email del organizador. No se envían emails de eventos ya terminados.
 - **Exportación**: descarga en CSV de las inscripciones de un evento.
 - **Widget del dashboard**: totales de inscripciones confirmadas, en lista de espera y pendientes.
-- **Encuestas**: con el módulo de encuestas instalado, cada evento con inscripciones se puede encuestar al terminar, y los inscritos confirmados la responden desde la ficha. Ver [Encuestas](#encuestas).
+- **Encuestas**: con el módulo de encuestas instalado, cada evento publicado se puede encuestar al terminar, y quien participó (los inscritos confirmados y lo que digan otros módulos, como los jugadores y directores de sus mesas) la responde desde la ficha. Ver [Encuestas](#encuestas).
 - **Zonas horarias**: las fechas se guardan en la zona de almacenamiento del sitio (UTC cuando el sitio lo usa) y todo lo que ve una persona (emails, CSV, panel) se muestra en la zona de visualización del sitio (por defecto Europe/Madrid).
 
 ## Requisitos
 
-- GuildForge core `^3.105.0` (eventos de uso de la analítica del core; antes, clases de botón del core en los enlaces a las encuestas de la ficha de evento; antes, almacenamiento de fechas en UTC, zona horaria de visualización, contrato de encuestas y campo «Encuesta al terminar», calendario personal, perfil público)
+- GuildForge core `^3.109.0` (participantes de un evento para su encuesta; antes, eventos de uso de la analítica del core; antes, clases de botón del core en los enlaces a las encuestas de la ficha de evento; antes, almacenamiento de fechas en UTC, zona horaria de visualización, contrato de encuestas y campo «Encuesta al terminar», calendario personal, perfil público)
 - PHP >= 8.5, Laravel >= 13, Filament 5
 
 El core rechaza el módulo si no se cumplen (`module.json` → `requires`).
@@ -218,13 +218,13 @@ const response = await fetch(`/eventos/${eventId}/inscripcion`, {
 
 ## Encuestas
 
-Con el módulo de encuestas instalado, los eventos publicados con inscripciones activadas se pueden encuestar (tipo de sujeto `event`). El módulo habla con él solo a través del contrato del core (`SurveySubjectSourceInterface`); sin él no pasa nada.
+Con el módulo de encuestas instalado, los eventos publicados se pueden encuestar (tipo de sujeto `event`), tengan o no inscripción. El módulo habla con él solo a través del contrato del core (`SurveySubjectSourceInterface`); sin él no pasa nada.
 
-- **Quién responde:** las inscripciones confirmadas de cuentas no anonimizadas. Los pendientes, la lista de espera, los cancelados y los rechazados quedan fuera.
+- **Quién responde:** quien participó en el evento, como lo une el core (`EventParticipantsInterface`): las inscripciones confirmadas (aunque luego se desactive la inscripción) y lo que digan otros módulos, como los jugadores y directores de sus mesas, también invitados con el correo confirmado. Cada persona una vez y solo cuentas activas. Los pendientes, la lista de espera, los cancelados y los rechazados quedan fuera. Si algún módulo no responde, la encuesta no se abre y se vuelve a intentar: nunca sale a una parte de la gente.
 - **Quién las gestiona:** quien tenga `registrations.manage_surveys` (y los administradores). Ver lo que opinan los asistentes no es editar el evento, así que el permiso es propio y no se da a ningún rol por defecto. Esas personas figuran como organizadoras de la encuesta: la ven en su lista y, si el tipo «Evento» está configurado para preguntar al terminar, reciben el aviso.
-- **Fin del evento:** los eventos no tienen un momento de fin propio, así que `event-registrations:announce-ended-events` (cada 15 minutos) anuncia una sola vez cada evento cuya fecha de fin ya pasó y que tiene alguna inscripción confirmada. Compara instantes, así que el cambio de hora no adelanta ningún fin. La migración que lo introduce marca como ya anunciados los eventos terminados antes de instalarla, para que el historial no genere encuestas.
+- **Fin del evento:** los eventos no tienen un momento de fin propio, así que `event-registrations:announce-ended-events` (cada 15 minutos) anuncia una sola vez cada evento cuya fecha de fin ya pasó y que tiene participantes. Solo mira los que terminaron en los últimos 7 días: uno más antiguo, o sin participantes, cuenta como terminado sin encuesta automática, y se le puede preparar una a mano. Si los participantes no se pueden leer, el evento espera a la siguiente pasada. Compara instantes, así que el cambio de hora no adelanta ningún fin. La migración que lo introduce marca como ya anunciados los eventos terminados antes de instalarla, para que el historial no genere encuestas.
 - **Cancelación:** borrar un evento antes de su fin avisa al módulo de encuestas, que descarta las encuestas que aún no se habían abierto.
-- **Ficha del evento:** debajo del botón de inscripción, quien gestiona las encuestas ve «Encuestas del evento» y cada inscrito los enlaces para responder o ver los resultados de las suyas.
+- **Ficha del evento:** debajo del botón de inscripción, quien gestiona las encuestas ve «Encuestas del evento» y cada participante los enlaces para responder o ver los resultados de las suyas.
 - **Encuesta al terminar:** el formulario del evento en el panel lleva el campo «Encuesta al terminar» del core, para elegir la plantilla del tipo (por defecto), otra plantilla, una encuesta propia o ninguna. Sin el módulo de encuestas no aparece. Elige quien gestiona las encuestas del evento o quien tiene `surveys.manage`.
 
 ## Eventos de dominio
