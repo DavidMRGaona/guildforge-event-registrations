@@ -6,10 +6,10 @@ namespace Modules\EventRegistrations\Notifications;
 
 use App\Application\Mail\Contracts\HasMailCategory;
 use App\Application\Mail\Contracts\HasMailSubject;
-use App\Application\Services\TimezoneServiceInterface;
 use App\Application\SiteNotifications\Contracts\HasSiteNotification;
+use App\Domain\Mail\Content\MailContentDocument;
 use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
-use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
+use App\Notifications\Support\EditableMailMessage;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -18,18 +18,28 @@ use Modules\EventRegistrations\Domain\Entities\EventRegistration;
 use Modules\EventRegistrations\Domain\Enums\RegistrationState;
 use Modules\EventRegistrations\EventRegistrationsServiceProvider;
 use Modules\EventRegistrations\Notifications\Concerns\AddsOrganiserMessage;
+use Modules\EventRegistrations\Notifications\Concerns\BuildsEditableRegistrationMail;
 use Modules\EventRegistrations\Notifications\Concerns\DeliversSiteNotice;
+use Modules\EventRegistrations\Notifications\EditableMails\RegistrationConfirmedEditableMail;
+use Modules\EventRegistrations\Notifications\EditableMails\RegistrationMailSample;
+use Modules\EventRegistrations\Notifications\EditableMails\RegistrationReceivedEditableMail;
+use Modules\EventRegistrations\Notifications\EditableMails\WaitingListEditableMail;
 
+/**
+ * The mail sent on sign-up, which says the resulting state. Each state is its own editable mail
+ * (event-registrations#151): «Inscripción recibida» while pending, «Lista de espera» and, when the
+ * spot is confirmed at once, the same «Inscripción confirmada» the organisers' confirmation is.
+ */
 final class UserRegisteredNotification extends Notification implements HasMailCategory, HasMailSubject, HasSiteNotification, ShouldQueue
 {
     use AddsOrganiserMessage;
+    use BuildsEditableRegistrationMail;
     use DeliversSiteNotice;
     use Queueable;
 
     public function __construct(
         private readonly EventModel $event,
         private readonly EventRegistration $registration,
-        private readonly ?string $organiserMessage = null,
     ) {}
 
     public function mailCategory(): string
@@ -47,35 +57,63 @@ final class UserRegisteredNotification extends Notification implements HasMailCa
 
     public function toMail(object $notifiable): MailMessage
     {
-        /** @var UserModel $notifiable */
-        $message = (new MailMessage)
-            ->subject(__($this->subjectKey(), [
-                'event' => $this->event->title,
-            ]))
+        $name = $this->recipientName($notifiable);
+        $state = $this->registration->state();
+        $more = $state === RegistrationState::WaitingList ? ['position' => (string) $this->registration->position()] : [];
+        $content = $this->editableContent($this->editableKey(), $this->registrationValues($name, $more));
+
+        $message = EditableMailMessage::subject(new MailMessage, $content, __($this->subjectKey(), [
+            'event' => $this->event->title,
+        ]))
             ->greeting(__('event-registrations::messages.emails.greeting', [
-                'name' => $notifiable->name,
+                'name' => $name,
             ]))
             ->line(__($this->bodyKey(), [
                 'event' => $this->event->title,
             ]));
 
-        // Add state-specific information
-        if ($this->registration->state() === RegistrationState::WaitingList) {
+        if ($state === RegistrationState::WaitingList) {
             $message->line(__('event-registrations::messages.emails.your_position', [
                 'position' => $this->registration->position(),
             ]));
-            $message->line(__('event-registrations::messages.emails.waiting_list_info'));
-        } elseif ($this->registration->state() === RegistrationState::Pending) {
-            $message->line(__('event-registrations::messages.emails.registered_pending'));
-        } elseif ($this->registration->state() === RegistrationState::Confirmed) {
-            $this->addOrganiserMessage($message, $this->organiserMessage);
         }
 
-        return $message
-            ->line(__('event-registrations::messages.emails.event_details'))
-            ->line('**'.__('event-registrations::messages.emails.date').':** '.app(TimezoneServiceInterface::class)->format($this->event->start_date))
-            ->when($this->event->location, fn (MailMessage $mail): MailMessage => $mail->line('**'.__('event-registrations::messages.emails.location').':** '.$this->event->location))
-            ->action(__('event-registrations::messages.emails.view_event'), url('/eventos/'.$this->event->slug));
+        $this->addOrganiserMessage($message, $this->participantInformation());
+
+        EditableMailMessage::body($message, $content, fn (MailMessage $mail): MailMessage => match ($state) {
+            RegistrationState::WaitingList => $mail->line(__('event-registrations::messages.emails.waiting_list_info')),
+            RegistrationState::Pending => $mail->line(__('event-registrations::messages.emails.registered_pending')),
+            default => $mail,
+        });
+
+        $this->addEventDetails($message)
+            ->action(__('event-registrations::messages.emails.view_event'), $this->eventUrl());
+        EditableMailMessage::extraButtons($message, $content);
+
+        return EditableMailMessage::signOff($message, $content, static fn (MailMessage $mail): MailMessage => $mail);
+    }
+
+    /**
+     * The mail as the panel's preview shows it: a sample event and registration in this state and
+     * this unsaved content.
+     */
+    public static function preview(RegistrationState $state, ?MailContentDocument $document): self
+    {
+        $sample = RegistrationMailSample::make();
+
+        return (new self($sample->event, $sample->registration($state)))->previewing($document, $sample);
+    }
+
+    /**
+     * The editable mail this state of the registration is.
+     */
+    private function editableKey(): string
+    {
+        return match ($this->registration->state()) {
+            RegistrationState::Confirmed => RegistrationConfirmedEditableMail::KEY,
+            RegistrationState::WaitingList => WaitingListEditableMail::KEY,
+            default => RegistrationReceivedEditableMail::KEY,
+        };
     }
 
     /**

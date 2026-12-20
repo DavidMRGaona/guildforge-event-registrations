@@ -9,6 +9,7 @@ use App\Application\Analytics\DTOs\UsageEventDefinitionDTO;
 use App\Application\Authorization\Services\AuthorizationServiceInterface;
 use App\Application\Calendar\Contracts\CalendarAttendanceSourceInterface;
 use App\Application\EventParticipants\Contracts\EventParticipantSourceInterface;
+use App\Application\Mail\Content\Contracts\EditableMailInterface;
 use App\Application\Mail\DTOs\MailCategoryDTO;
 use App\Application\Mail\Services\MailSubjectMuteServiceInterface;
 use App\Application\Modules\DTOs\PermissionDTO;
@@ -25,8 +26,11 @@ use App\Modules\ModuleServiceProvider;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Component;
 use Filament\Widgets\Widget;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
 use Inertia\Inertia;
 use Livewire\Livewire;
 use Modules\EventRegistrations\Application\Proposals\RegistrationsProposalRequest;
@@ -79,6 +83,13 @@ use Modules\EventRegistrations\Listeners\SendRegistrationConfirmedEmail;
 use Modules\EventRegistrations\Listeners\SendRegistrationRejectedEmail;
 use Modules\EventRegistrations\Listeners\SendUserRegisteredEmail;
 use Modules\EventRegistrations\Listeners\SendWaitingListPromotedEmail;
+use Modules\EventRegistrations\Notifications\EditableMails\EventReminderEditableMail;
+use Modules\EventRegistrations\Notifications\EditableMails\RegistrationCancelledEditableMail;
+use Modules\EventRegistrations\Notifications\EditableMails\RegistrationConfirmedEditableMail;
+use Modules\EventRegistrations\Notifications\EditableMails\RegistrationReceivedEditableMail;
+use Modules\EventRegistrations\Notifications\EditableMails\RegistrationRejectedEditableMail;
+use Modules\EventRegistrations\Notifications\EditableMails\WaitingListEditableMail;
+use Modules\EventRegistrations\Notifications\EditableMails\WaitingListPromotedEditableMail;
 use Modules\EventRegistrations\Notifications\EventReminderNotification;
 use Modules\EventRegistrations\Notifications\NewRegistrationToManageNotification;
 use Modules\EventRegistrations\Policies\EventRegistrationPolicy;
@@ -91,6 +102,9 @@ final class EventRegistrationsServiceProvider extends ModuleServiceProvider
     public const string MAIL_REMINDERS = 'event-registrations.reminders';
 
     public const string MAIL_MANAGEMENT = 'event-registrations.management';
+
+    /** Rate limit of the information for participants written from the event page (event-registrations#151) */
+    public const string PARTICIPANT_INFORMATION_LIMITER = 'event-registrations-participant-information';
 
     public function moduleName(): string
     {
@@ -162,7 +176,24 @@ final class EventRegistrationsServiceProvider extends ModuleServiceProvider
         $this->registerEventListeners();
         $this->registerCommands();
         $this->registerSchedule();
+        $this->registerRateLimiters();
         $this->shareInertiaData();
+    }
+
+    /**
+     * Per account: whoever proposed an event writes its information for participants now and
+     * then, never in a loop.
+     */
+    private function registerRateLimiters(): void
+    {
+        RateLimiter::for(self::PARTICIPANT_INFORMATION_LIMITER, static function (Request $request): array {
+            $key = (string) ($request->user()?->getAuthIdentifier() ?? $request->ip());
+
+            return [
+                Limit::perMinute(10)->by('minute:'.$key),
+                Limit::perHour(60)->by('hour:'.$key),
+            ];
+        });
     }
 
     private function registerCommands(): void
@@ -617,5 +648,24 @@ final class EventRegistrationsServiceProvider extends ModuleServiceProvider
     public function registerFilamentPages(): array
     {
         return [RegistrationsSettings::class];
+    }
+
+    /**
+     * The mails to whoever registers, which the association may adapt from the panel
+     * (event-registrations#151). The notice to the organisers stays as it is.
+     *
+     * @return list<class-string<EditableMailInterface>>
+     */
+    public function registerEditableMails(): array
+    {
+        return [
+            RegistrationReceivedEditableMail::class,
+            RegistrationConfirmedEditableMail::class,
+            WaitingListEditableMail::class,
+            WaitingListPromotedEditableMail::class,
+            EventReminderEditableMail::class,
+            RegistrationRejectedEditableMail::class,
+            RegistrationCancelledEditableMail::class,
+        ];
     }
 }

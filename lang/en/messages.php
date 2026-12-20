@@ -126,8 +126,8 @@ return [
         'notifications' => 'Notifications',
         'notification_email' => 'Notification email',
         'notification_email_help' => 'Receives an email each time someone registers, with their name, their email and the registration status. The email does not link to the panel.',
-        'confirmation_message' => 'Confirmation message',
-        'confirmation_message_help' => 'Added to the email sent to whoever gets a spot (confirmation, confirmed sign-up or promotion from the waiting list). Plain text, up to 500 characters.',
+        'confirmation_message' => 'Information for participants',
+        'confirmation_message_help' => 'What to bring, how to get in, whom to contact… It goes in the mails to whoever registers (received, confirmed, waiting list, spot available and reminder) and on the event page, only for whoever is registered (confirmed or on the waiting list) and its organisers. Text with links, up to :max characters. Whoever proposed the event may also change it from the event page.',
         'save' => 'Save configuration',
         'saved' => 'Configuration saved',
         'create' => 'Configure registrations',
@@ -143,6 +143,8 @@ return [
 
     // Errors
     'errors' => [
+        'participant_information_without_registrations' => 'The information for participants can only be changed while the event takes registrations.',
+        'cannot_edit_participant_information' => 'Only whoever proposed the event may change the information for participants.',
         'registration_closed' => 'Registration is closed',
         'event_full' => 'Event is full',
         'already_registered' => 'You are already registered for this event',
@@ -158,6 +160,7 @@ return [
 
     // Success
     'success' => [
+        'participant_information_saved' => 'Information for participants saved.',
         'registered' => 'You have been registered successfully',
         'cancelled' => 'Registration cancelled',
     ],
@@ -223,7 +226,6 @@ return [
         'date' => 'Date',
         'location' => 'Location',
         'view_event' => 'View event',
-        'organiser_message' => 'Message from the organiser',
         'view_events' => 'View events',
 
         // Confirmation email
@@ -268,6 +270,57 @@ return [
         'reminder_subject' => 'Reminder: :event, :date',
         'reminder_body' => 'This is a reminder of your registration for ":event", which starts on :date.',
         'reminder_cancel' => 'If you can no longer come, cancel your registration from the event page to free the seat.',
+
+        // Editable from «Contenido de los correos» (event-registrations#151)
+        'editable' => [
+            'registration_received' => [
+                'label' => 'Registration received',
+                'description' => 'To whoever registers, when their registration waits for the organisers to confirm it.',
+            ],
+            'registration_confirmed' => [
+                'label' => 'Registration confirmed',
+                'description' => 'To whoever registers, when they have a spot: on registering, if it needs no confirmation, or when the organisers confirm it.',
+            ],
+            'waiting_list' => [
+                'label' => 'Waiting list',
+                'description' => 'To whoever registers, when the event is full and they join the waiting list.',
+            ],
+            'waiting_list_promoted' => [
+                'label' => 'Spot available',
+                'description' => 'To whoever was on the waiting list, when a spot opens and they get it.',
+            ],
+            'event_reminder' => [
+                'label' => 'Event reminder',
+                'description' => 'To whoever has a spot, before the event starts.',
+            ],
+            'registration_rejected' => [
+                'label' => 'Registration rejected',
+                'description' => 'To whoever registers, when the organisers reject their registration.',
+            ],
+            'registration_cancelled' => [
+                'label' => 'Registration cancelled',
+                'description' => 'To whoever registers, when their registration is cancelled.',
+            ],
+            'placeholders' => [
+                'name' => 'Name of whoever registers',
+                'site' => 'Site name',
+                'event' => 'Event title',
+                'date' => 'Start date and time of the event',
+                'location' => 'Event location',
+                'event_url' => 'Link to the event page',
+                'position' => 'Position on the waiting list',
+            ],
+            'variants' => [
+                'by_organisers' => 'Confirmed by the organisers',
+                'on_sign_up' => 'Confirmed on registering',
+            ],
+            'sample' => [
+                'name' => 'Ana',
+                'event' => 'Role-playing day',
+                'location' => 'Association venue',
+                'participant_information' => 'The game is in room 3: ring the bell when you arrive.',
+            ],
+        ],
     ],
 
     // Settings

@@ -73,6 +73,13 @@ final readonly class EloquentEventRegistrationConfigRepository implements EventR
             ->delete();
     }
 
+    public function updateConfirmationMessage(string $eventId, ?string $message): void
+    {
+        EventRegistrationConfigModel::query()
+            ->whereKey($eventId)
+            ->update(['confirmation_message' => $message]);
+    }
+
     public function exists(string $eventId): bool
     {
         return EventRegistrationConfigModel::query()

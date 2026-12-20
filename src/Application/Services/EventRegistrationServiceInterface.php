@@ -96,6 +96,14 @@ interface EventRegistrationServiceInterface
     public function updateConfig(UpdateRegistrationConfigDTO $dto): void;
 
     /**
+     * Change only the event's «Información para los inscritos», at any time and without review,
+     * logging who changed it (never the text). Whoever calls it has checked they may.
+     *
+     * @throws \InvalidArgumentException when the text is over the common length
+     */
+    public function updateParticipantInformation(string $eventId, ?string $text, string $actorId): void;
+
+    /**
      * Get a user's registration for an event.
      */
     public function getUserRegistration(string $eventId, string $userId): ?EventRegistrationResponseDTO;

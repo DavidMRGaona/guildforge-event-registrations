@@ -38,6 +38,7 @@ final readonly class UpdateRegistrationConfigDTO
     /**
      * @param  array<array{name: string, label: string, type: string, required: bool, options?: array<string>}>  $customFields
      * @param  list<string>|null  $fields  the fields to change; null changes them all
+     * @param  string|null  $actorId  who makes the change, for the log of the information for participants
      */
     public function __construct(
         public string $eventId,
@@ -55,6 +56,7 @@ final readonly class UpdateRegistrationConfigDTO
         public ?string $confirmationMessage = null,
         public ?string $notificationEmail = null,
         public ?array $fields = null,
+        public ?string $actorId = null,
     ) {}
 
     /**
@@ -73,6 +75,7 @@ final readonly class UpdateRegistrationConfigDTO
         $maxParticipants = $data['max_participants'] ?? null;
         $maxWaitingList = $data['max_waiting_list'] ?? null;
         $notificationEmail = $data['notification_email'] ?? null;
+        $actorId = $data['actor_id'] ?? null;
 
         return new self(
             eventId: $data['event_id'],
@@ -97,6 +100,7 @@ final readonly class UpdateRegistrationConfigDTO
             // An emptied field clears the address: no notices are sent then
             notificationEmail: is_string($notificationEmail) && trim($notificationEmail) !== '' ? trim($notificationEmail) : null,
             fields: array_values(array_intersect(self::FIELDS, array_keys($data))),
+            actorId: is_string($actorId) || is_int($actorId) ? (string) $actorId : null,
         );
     }
 

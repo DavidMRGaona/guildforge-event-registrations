@@ -32,4 +32,10 @@ interface EventRegistrationConfigRepositoryInterface
      * Check if a config exists for an event.
      */
     public function exists(string $eventId): bool;
+
+    /**
+     * Write only the event's information for participants (the confirmation message column) of a
+     * stored config, so a change saved meanwhile to any other field is never reverted.
+     */
+    public function updateConfirmationMessage(string $eventId, ?string $message): void;
 }

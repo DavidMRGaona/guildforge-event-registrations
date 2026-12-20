@@ -1,11 +1,11 @@
 ---
 id: event-registrations.panel.configure
 title: Abrir las inscripciones de un evento
-summary: Habilita las inscripciones de un evento y decide sus plazas, su lista de espera, sus fechas, si se revisan a mano, si son solo para socios, el mensaje del correo de confirmación y a qué dirección avisar de cada inscripción.
+summary: Habilita las inscripciones de un evento y decide sus plazas, su lista de espera, sus fechas, si se revisan a mano, si son solo para socios, la información para los inscritos y a qué dirección avisar de cada inscripción.
 category: activities
 audience: panel
 order: 160
-keywords: [email de notificación, correo a la organización, aviso de inscripción, habilitar inscripciones, abrir inscripciones, activar inscripciones, configurar inscripciones, plazas, aforo, máximo de participantes, lista de espera, fecha de apertura, fecha de cierre, fecha límite de cancelación, confirmación manual, revisar inscripciones, solo socios, cerrar inscripciones, mensaje de confirmación, correo de confirmación, mensaje propio]
+keywords: [email de notificación, correo a la organización, aviso de inscripción, habilitar inscripciones, abrir inscripciones, activar inscripciones, configurar inscripciones, plazas, aforo, máximo de participantes, lista de espera, fecha de apertura, fecha de cierre, fecha límite de cancelación, confirmación manual, revisar inscripciones, solo socios, cerrar inscripciones, información para los inscritos, qué traer, cómo llegar, mensaje de confirmación, correo de confirmación, mensaje propio]
 related: [event-registrations.panel.overview, event-registrations.panel.manage-registrations, event-registrations.panel.settings, core.panel.manage-events, core.panel.association-role]
 conditions:
   permissions:
@@ -47,14 +47,18 @@ Ni el cierre ni la fecha límite pueden ser posteriores al inicio del evento: el
 - **Requiere confirmación manual**: cada inscripción queda **Pendiente** hasta que la confirmas en la pestaña **Inscripciones**. Las pendientes no ocupan plaza.
 - **Solo socios**: solo se pueden inscribir quienes tienen el rol de {{association_role}}, el que se elige en **Configuración del sitio** → **Autenticación**. Los demás ven el botón **Solo para socios**, sin poder pulsarlo.
 
-## Mensaje de confirmación
+## Información para los inscritos
 
-En **Notificaciones** puedes escribir un **Mensaje de confirmación**, por ejemplo «Trae tu ejército pintado» o «Te esperamos en la sala 2». Se añade, con el título «Mensaje de quien organiza», al correo que recibe quien consigue plaza: cuando confirmas una inscripción pendiente, cuando alguien se inscribe y queda confirmado de inmediato, y cuando sube desde la lista de espera. Quien queda en lista de espera o pendiente no lo recibe todavía.
+En **Notificaciones** puedes escribir la **Información para los inscritos** de este evento: qué traer, dónde se entra, cómo llegar, a quién llamar. Por ejemplo, «Trae tu ejército pintado» o «La partida es en la sala 3: llama al timbre al llegar».
 
-- Es solo texto, con un máximo de 500 caracteres. Los enlaces, los asteriscos o el HTML salen tal cual, sin funcionar, y los saltos de línea se convierten en espacios.
-- Vacío, el correo sale como siempre.
-- Los correos que ya se han enviado no cambian. Si editas el mensaje, el nuevo se usa desde la siguiente plaza que se confirme.
-- Los correos de confirmación se pueden desactivar en los ajustes del módulo; en ese caso el mensaje no se envía.
+- Sale, con el título «Información para los inscritos», en los correos de inscripción a quien se inscribe: inscripción recibida, inscripción confirmada, lista de espera, plaza disponible y recordatorio. No sale en los de rechazo ni de cancelación, ni en el aviso a la organización.
+- Sale también en la página del evento, debajo del botón de inscripción, pero solo para quien está inscrito (confirmado o en lista de espera), quien propuso el evento y quien gestiona las inscripciones en el panel. Nadie más la ve, así que puedes poner datos de contacto o de acceso.
+- Es texto con enlaces, de hasta 1000 caracteres. Las direcciones que empiezan por `http://` o `https://` se pueden pulsar; los asteriscos o el HTML salen tal cual. Los saltos de línea se respetan y una línea en blanco separa párrafos.
+- Se puede cambiar en cualquier momento, también con el evento publicado. Cada correo lleva la que haya cuando sale: un recordatorio enviado días después lleva la vigente. Los correos ya enviados no cambian.
+- Quien propuso el evento desde la web también puede cambiarla desde la página del evento, sin pasar por revisión. Cada cambio queda registrado con quién lo hizo y cuándo, nunca con el texto.
+- Vacía, los correos salen como siempre y la página no muestra nada.
+
+El texto que es igual en todos los eventos (cómo pagar, normas de la asociación) va mejor en **Contenido de los correos**: lo explica la guía «Ajustes de inscripciones».
 
 ## Email de notificación
 

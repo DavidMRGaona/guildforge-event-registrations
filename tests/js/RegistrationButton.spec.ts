@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
-import { mount, type VueWrapper } from '@vue/test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import RegistrationButton from '../../resources/js/components/RegistrationButton.vue';
 import type { RegistrationConfig } from '../../resources/js/types/registration';
 
@@ -31,7 +31,8 @@ function config(overrides: Partial<RegistrationConfig> = {}): RegistrationConfig
         requires_payment: false,
         members_only: false,
         custom_fields: [],
-        confirmation_message: null,
+        participant_information: [],
+        participant_information_editor: null,
         current_participants: 0,
         current_waiting_list: 0,
         available_spots: 12,
@@ -77,5 +78,101 @@ describe('RegistrationButton help link', () => {
             '0 / 12 confirmados'
         );
         expect(button.find('[data-testid="help-link"]').exists()).toBe(false);
+    });
+});
+
+describe('RegistrationButton information for participants', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it('shows the lines the server sends, as text and links', () => {
+        const button = mountButton(
+            config({
+                participant_information: [
+                    [{ text: 'Sala 3: llama al timbre', href: null }],
+                    [{ text: 'https://example.test/acceso', href: 'https://example.test/acceso' }],
+                ],
+            })
+        );
+
+        const block = button.get('section');
+        expect(block.text()).toContain('Información para los inscritos');
+        expect(block.text()).toContain('Sala 3: llama al timbre');
+        expect(block.get('a').attributes('href')).toBe('https://example.test/acceso');
+    });
+
+    it('draws nothing for whoever gets no lines, and no editor', () => {
+        const button = mountButton(config());
+
+        expect(button.find('section').exists()).toBe(false);
+        expect(button.find('[data-testid="participant-information-edit"]').exists()).toBe(false);
+    });
+
+    it('lets whoever proposed the event change it and shows the new text', async () => {
+        const fetchMock = vi.fn().mockResolvedValue({
+            ok: true,
+            status: 200,
+            headers: new Headers({ 'Content-Type': 'application/json' }),
+            redirected: false,
+            url: '/eventos/event-1/inscripcion/informacion',
+            json: async () => ({
+                data: {
+                    participant_information: [[{ text: 'Sala 5', href: null }]],
+                    participant_information_editor: { text: 'Sala 5', max_length: 1000 },
+                },
+                message: 'Información para los inscritos guardada.',
+            }),
+        });
+        vi.stubGlobal('fetch', fetchMock);
+
+        const button = mountButton(
+            config({
+                participant_information: [[{ text: 'Sala 3', href: null }]],
+                participant_information_editor: { text: 'Sala 3', max_length: 1000 },
+            })
+        );
+
+        // The status region is there before anything is saved, so the message is announced
+        expect(
+            button.get('[data-testid="participant-information-status"]').attributes('role')
+        ).toBe('status');
+
+        await button.get('[data-testid="participant-information-edit"]').trigger('click');
+        const textarea = button.get('textarea');
+        expect((textarea.element as HTMLTextAreaElement).value).toBe('Sala 3');
+        expect(button.text()).toContain('6 / 1000');
+
+        await textarea.setValue('Sala 5');
+        await button.get('form').trigger('submit');
+        await flushPromises();
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            '/eventos/event-1/inscripcion/informacion',
+            expect.objectContaining({
+                method: 'PUT',
+                body: JSON.stringify({ participant_information: 'Sala 5' }),
+            })
+        );
+        expect(button.find('textarea').exists()).toBe(false);
+        expect(button.get('section').text()).toContain('Sala 5');
+        expect(button.get('[data-testid="participant-information-status"]').text()).toBe(
+            'Información para los inscritos guardada.'
+        );
+    });
+
+    it('counts a line break once and refuses more than the maximum', async () => {
+        const button = mountButton(
+            config({ participant_information_editor: { text: '', max_length: 5 } })
+        );
+
+        await button.get('[data-testid="participant-information-edit"]').trigger('click');
+        await button.get('textarea').setValue('ab\r\ncd');
+        expect(button.text()).toContain('5 / 5');
+        expect(button.get('button[type="submit"]').attributes('disabled')).toBeUndefined();
+
+        await button.get('textarea').setValue('abcdef');
+        expect(button.text()).toContain('6 / 5');
+        expect(button.get('button[type="submit"]').attributes('disabled')).toBeDefined();
     });
 });

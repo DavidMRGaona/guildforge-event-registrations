@@ -6,6 +6,7 @@ namespace Modules\EventRegistrations\Tests\Feature\Notifications;
 
 use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Notification;
 use Modules\EventRegistrations\Application\Services\RegistrationNotificationServiceInterface;
@@ -13,7 +14,10 @@ use Modules\EventRegistrations\Domain\Entities\EventRegistration;
 use Modules\EventRegistrations\Domain\Enums\RegistrationState;
 use Modules\EventRegistrations\Domain\ValueObjects\EventRegistrationId;
 use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Models\EventRegistrationConfigModel;
+use Modules\EventRegistrations\Notifications\EventReminderNotification;
+use Modules\EventRegistrations\Notifications\RegistrationCancelledNotification;
 use Modules\EventRegistrations\Notifications\RegistrationConfirmedNotification;
+use Modules\EventRegistrations\Notifications\RegistrationRejectedNotification;
 use Modules\EventRegistrations\Notifications\UserRegisteredNotification;
 use Modules\EventRegistrations\Notifications\WaitingListPromotedNotification;
 use Tests\Support\Modules\ModuleTestCase;
@@ -80,48 +84,61 @@ final class RegistrationEmailsCopyTest extends ModuleTestCase
         $this->assertStringContainsString('«Jornada de rol»', implode(' ', $message->introLines));
     }
 
-    public function test_every_confirmed_spot_email_carries_the_organisers_message(): void
+    public function test_every_mail_to_participants_carries_the_event_information(): void
     {
-        $message = 'Trae tu ejército pintado';
+        $this->storeInformation('Trae tu ejército pintado');
 
-        foreach ($this->confirmedSpotEmails($message) as $name => $mail) {
-            $text = implode("\n", $mail->introLines);
+        foreach ($this->participantMails() as $name => $mail) {
+            $index = $this->lineOf($this->lines($mail), 'Trae tu ejército pintado');
 
-            $this->assertStringContainsString('**Mensaje de quien organiza:** '.$message, $text, $name);
+            $this->assertStringContainsString('Información para los inscritos', $this->lines($mail)[$index], $name);
             $this->assertLessThan(
-                array_search('Detalles del evento:', $mail->introLines, true),
-                $this->lineOf($mail->introLines, $message),
+                $this->lineOf($this->lines($mail), 'Detalles del evento:') === PHP_INT_MAX
+                    ? $this->lineOf($this->lines($mail), 'cancela tu inscripción')
+                    : $this->lineOf($this->lines($mail), 'Detalles del evento:'),
+                $index,
                 $name,
             );
         }
     }
 
-    public function test_the_organisers_message_is_text_not_markdown(): void
+    public function test_the_event_information_is_text_not_markdown_or_html(): void
     {
-        foreach ($this->confirmedSpotEmails("Ver [aquí](http://x.test) **ya**\n<b>sala 2</b>") as $name => $mail) {
-            $text = implode("\n", $mail->introLines);
+        $this->storeInformation("Ver [aquí](https://x.test/a) **ya**\n<b>sala 2</b>");
 
-            $this->assertStringContainsString('Ver \\[aquí\\]\\(http://x\\.test\\) \\*\\*ya\\*\\* <b>sala 2</b>', $text, $name);
-            $this->assertStringNotContainsString("\n<b>", $text, $name);
+        foreach ($this->participantMails() as $name => $mail) {
+            $html = (string) $mail->render();
+
+            $this->assertStringContainsString('**ya**', $html, $name);
+            $this->assertStringContainsString('&lt;b&gt;sala 2&lt;/b&gt;', $html, $name);
+            $this->assertStringNotContainsString('<b>sala 2', $html, $name);
+            $this->assertMatchesRegularExpression('#<a href="https://x\.test/a" rel="nofollow noopener"[ >]#', $html, $name);
         }
     }
 
-    public function test_emails_without_a_message_or_for_other_states_do_not_mention_it(): void
+    public function test_mails_without_information_or_not_to_participants_do_not_mention_it(): void
     {
-        foreach ($this->confirmedSpotEmails(null) as $name => $mail) {
-            $this->assertStringNotContainsString('Mensaje de quien organiza', implode("\n", $mail->introLines), $name);
+        foreach ($this->participantMails() as $name => $mail) {
+            $this->assertStringNotContainsString('Información para los inscritos', (string) $mail->render(), $name);
         }
 
-        foreach ([RegistrationState::WaitingList, RegistrationState::Pending] as $state) {
-            $mail = (new UserRegisteredNotification($this->event, $this->registration($state, 2), 'Trae tu ejército'))->toMail($this->user);
+        $this->storeInformation("  \u{00A0}\n\u{200B}  ");
+        foreach ($this->participantMails() as $name => $mail) {
+            $this->assertStringNotContainsString('Información para los inscritos', (string) $mail->render(), $name);
+        }
 
-            $this->assertStringNotContainsString('Mensaje de quien organiza', implode("\n", $mail->introLines));
+        $this->storeInformation('Trae tu ejército');
+        foreach ([
+            new RegistrationRejectedNotification($this->event, $this->registration(RegistrationState::Rejected)),
+            new RegistrationCancelledNotification($this->event, $this->registration(RegistrationState::Cancelled)),
+        ] as $notification) {
+            $this->assertStringNotContainsString('Trae tu ejército', (string) $notification->toMail($this->user)->render());
         }
     }
 
-    public function test_the_notification_service_passes_the_stored_message_to_the_emails(): void
+    public function test_the_information_is_read_when_the_mail_is_built_not_when_queued(): void
     {
-        EventRegistrationConfigModel::create(['event_id' => $this->event->id, 'registration_enabled' => true, 'confirmation_message' => 'Sala 2']);
+        $this->storeInformation('Sala 2');
         Notification::fake();
 
         $service = app(RegistrationNotificationServiceInterface::class);
@@ -129,25 +146,57 @@ final class RegistrationEmailsCopyTest extends ModuleTestCase
         $service->sendPromotionEmail($this->registration(RegistrationState::Confirmed));
         $service->sendRegistrationEmail($this->registration(RegistrationState::Confirmed));
 
-        Notification::assertSentToTimes($this->user, RegistrationConfirmedNotification::class, 1);
-        $sent = Notification::sent($this->user, RegistrationConfirmedNotification::class)->first();
-        $this->assertStringContainsString('Sala 2', implode("\n", $sent->toMail($this->user)->introLines));
-        $this->assertStringContainsString('Sala 2', implode("\n", Notification::sent($this->user, WaitingListPromotedNotification::class)->first()->toMail($this->user)->introLines));
-        $this->assertStringContainsString('Sala 2', implode("\n", Notification::sent($this->user, UserRegisteredNotification::class)->first()->toMail($this->user)->introLines));
+        // Changed while the mails waited in the queue: they carry the text in force when built
+        $this->storeInformation('Sala 5, primer piso');
+
+        foreach ([RegistrationConfirmedNotification::class, WaitingListPromotedNotification::class, UserRegisteredNotification::class] as $class) {
+            $text = implode("\n", $this->lines(Notification::sent($this->user, $class)->first()->toMail($this->user)));
+
+            $this->assertStringContainsString('Sala 5, primer piso', $text, $class);
+            $this->assertStringNotContainsString('Sala 2', $text, $class);
+        }
+
+        $reminder = new EventReminderNotification($this->event);
+        $this->storeInformation(null);
+        $this->assertStringNotContainsString('Información para los inscritos', (string) $reminder->toMail($this->user)->render());
     }
 
     /**
      * @return array<string, MailMessage>
      */
-    private function confirmedSpotEmails(?string $message): array
+    private function participantMails(): array
     {
         $confirmed = $this->registration(RegistrationState::Confirmed);
 
         return [
-            'confirmed' => (new RegistrationConfirmedNotification($this->event, $confirmed, $message))->toMail($this->user),
-            'promoted' => (new WaitingListPromotedNotification($this->event, $confirmed, $message))->toMail($this->user),
-            'registered' => (new UserRegisteredNotification($this->event, $confirmed, $message))->toMail($this->user),
+            'received' => (new UserRegisteredNotification($this->event, $this->registration(RegistrationState::Pending)))->toMail($this->user),
+            'registered confirmed' => (new UserRegisteredNotification($this->event, $confirmed))->toMail($this->user),
+            'waiting list' => (new UserRegisteredNotification($this->event, $this->registration(RegistrationState::WaitingList, 2)))->toMail($this->user),
+            'confirmed' => (new RegistrationConfirmedNotification($this->event, $confirmed))->toMail($this->user),
+            'promoted' => (new WaitingListPromotedNotification($this->event, $confirmed))->toMail($this->user),
+            'reminder' => (new EventReminderNotification($this->event))->toMail($this->user),
         ];
+    }
+
+    /**
+     * The mail's lines before the button as text: the information block is HTML of its own.
+     *
+     * @return list<string>
+     */
+    private function lines(MailMessage $mail): array
+    {
+        return array_values(array_map(
+            static fn (mixed $line): string => $line instanceof Htmlable ? $line->toHtml() : (string) $line,
+            $mail->introLines,
+        ));
+    }
+
+    private function storeInformation(?string $text): void
+    {
+        EventRegistrationConfigModel::query()->updateOrCreate(
+            ['event_id' => $this->event->id],
+            ['registration_enabled' => true, 'confirmation_message' => $text],
+        );
     }
 
     /**

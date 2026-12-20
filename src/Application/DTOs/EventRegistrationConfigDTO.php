@@ -96,7 +96,6 @@ final readonly class EventRegistrationConfigDTO
             'requires_payment' => $this->requiresPayment,
             'members_only' => $this->membersOnly,
             'custom_fields' => $this->customFields,
-            'confirmation_message' => $this->confirmationMessage,
             'current_participants' => $this->currentParticipants,
             'current_waiting_list' => $this->currentWaitingList,
             'available_spots' => $this->availableSpots,

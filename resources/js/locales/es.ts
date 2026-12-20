@@ -1,4 +1,13 @@
 export default {
+    eventRegistrationsInformation: {
+        edit: 'Editar la información para los inscritos',
+        label: 'Información para los inscritos',
+        help: 'Qué traer, dónde se entra, cómo contactar… Solo la ven quien está inscrito (confirmado o en lista de espera) y quien organiza, también en los correos de inscripción. Los enlaces se pueden pulsar.',
+        count: '{count} / {max}',
+        save: 'Guardar',
+        saved: 'Información para los inscritos guardada.',
+        error: 'No se ha podido guardar. Inténtalo de nuevo.',
+    },
     eventRegistrationsSurveys: {
         manage: 'Encuestas del evento',
         respond: 'Responder «{title}»',
