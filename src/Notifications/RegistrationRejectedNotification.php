@@ -10,6 +10,7 @@ use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Domain\Mail\Content\MailContentDocument;
 use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
 use App\Notifications\Support\EditableMailMessage;
+use App\Notifications\Support\LiteralMailLine;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -57,11 +58,9 @@ final class RegistrationRejectedNotification extends Notification implements Has
 
         $message = EditableMailMessage::subject(new MailMessage, $content, __('event-registrations::messages.emails.rejected_subject', [
             'event' => $this->event->title,
-        ]))
-            ->greeting(__('event-registrations::messages.emails.greeting', [
-                'name' => $name,
-            ]))
-            ->line(__('event-registrations::messages.emails.rejected_body', [
+        ]));
+        LiteralMailLine::greeting($message, 'event-registrations::messages.emails.greeting', ['name' => $name])
+            ->line(LiteralMailLine::translated('event-registrations::messages.emails.rejected_body', [
                 'event' => $this->event->title,
             ]));
 

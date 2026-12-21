@@ -10,6 +10,7 @@ use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Domain\Mail\Content\MailContentDocument;
 use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
 use App\Notifications\Support\EditableMailMessage;
+use App\Notifications\Support\LiteralMailLine;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -57,13 +58,13 @@ final class EventReminderNotification extends Notification implements HasMailCat
         $message = EditableMailMessage::subject(new MailMessage, $content, __('event-registrations::messages.emails.reminder_subject', [
             'event' => $this->event->title,
             'date' => $date,
-        ]))
-            ->greeting(__('event-registrations::messages.emails.greeting', ['name' => $name]))
-            ->line(__('event-registrations::messages.emails.reminder_body', [
+        ]));
+        LiteralMailLine::greeting($message, 'event-registrations::messages.emails.greeting', ['name' => $name])
+            ->line(LiteralMailLine::translated('event-registrations::messages.emails.reminder_body', [
                 'event' => $this->event->title,
                 'date' => $date,
             ]))
-            ->when($this->event->location, fn (MailMessage $mail): MailMessage => $mail->line('**'.__('event-registrations::messages.emails.location').':** '.$this->event->location));
+            ->when($this->event->location, fn (MailMessage $mail): MailMessage => $mail->line(LiteralMailLine::labelled(__('event-registrations::messages.emails.location'), (string) $this->event->location)));
 
         $this->addOrganiserMessage($message, $this->participantInformation());
         EditableMailMessage::body($message, $content, static fn (MailMessage $mail): MailMessage => $mail

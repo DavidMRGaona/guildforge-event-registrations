@@ -10,6 +10,7 @@ use App\Application\Services\SiteBrandingServiceInterface;
 use App\Application\Services\TimezoneServiceInterface;
 use App\Domain\Mail\Content\MailContentDocument;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
+use App\Notifications\Support\LiteralMailLine;
 use Illuminate\Notifications\Messages\MailMessage;
 use Modules\EventRegistrations\Domain\Entities\EventRegistrationConfig;
 use Modules\EventRegistrations\Domain\Repositories\EventRegistrationConfigRepositoryInterface;
@@ -117,7 +118,7 @@ trait BuildsEditableRegistrationMail
         return $mail
             ->line(__('event-registrations::messages.emails.event_details'))
             ->line('**'.__('event-registrations::messages.emails.date').':** '.$this->eventDate())
-            ->when($this->event->location, fn (MailMessage $mail): MailMessage => $mail->line('**'.__('event-registrations::messages.emails.location').':** '.$this->event->location));
+            ->when($this->event->location, fn (MailMessage $mail): MailMessage => $mail->line(LiteralMailLine::labelled(__('event-registrations::messages.emails.location'), (string) $this->event->location)));
     }
 
     private function eventDate(): string
