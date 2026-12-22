@@ -8,6 +8,7 @@ use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use App\Notifications\Support\LiteralMailLine;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -19,7 +20,7 @@ use Modules\EventRegistrations\Domain\Enums\RegistrationState;
  * anybody, often an organiser without panel access, so the email carries no link to the panel
  * (event-registrations#140): whoever manages registrations there gets the bell notice with its link.
  */
-final class AdminNewRegistrationNotification extends Notification implements ShouldQueue
+final class AdminNewRegistrationNotification extends Notification implements ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
 

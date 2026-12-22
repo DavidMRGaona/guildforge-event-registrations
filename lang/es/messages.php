@@ -32,6 +32,7 @@ return [
         'position' => 'Posición',
         'confirmed_at' => 'Confirmado el',
         'created_at' => 'Fecha de inscripción',
+        'account_gone' => 'Cuenta dada de baja',
         'admin_notes' => 'Notas del administrador',
         'admin_notes_help' => 'La persona inscrita puede leer estas notas si pide una copia de sus datos. No escribas aquí datos de otras personas.',
         'admin_notes_anonymized' => 'La cuenta se ha anonimizado: ya no se pueden añadir notas sobre ella.',

@@ -32,6 +32,7 @@ return [
         'position' => 'Position',
         'confirmed_at' => 'Confirmed at',
         'created_at' => 'Registration date',
+        'account_gone' => 'Deactivated account',
         'admin_notes' => 'Admin notes',
         'admin_notes_help' => 'Whoever registered can read these notes by asking for a copy of their data. Do not write data about other people here.',
         'admin_notes_anonymized' => 'The account has been anonymized: no more notes can be added about it.',

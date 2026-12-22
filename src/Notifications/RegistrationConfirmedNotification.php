@@ -12,6 +12,7 @@ use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
 use App\Notifications\Support\EditableMailMessage;
 use App\Notifications\Support\LiteralMailLine;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -28,7 +29,7 @@ use Modules\EventRegistrations\Notifications\EditableMails\RegistrationMailSampl
  * The organisers confirmed the registration: the «Inscripción confirmada» editable mail
  * (event-registrations#151), the same one a spot confirmed at sign-up is.
  */
-final class RegistrationConfirmedNotification extends Notification implements HasMailCategory, HasMailSubject, HasSiteNotification, ShouldQueue
+final class RegistrationConfirmedNotification extends Notification implements HasMailCategory, HasMailSubject, HasSiteNotification, ShouldBeEncrypted, ShouldQueue
 {
     use AddsOrganiserMessage;
     use BuildsEditableRegistrationMail;

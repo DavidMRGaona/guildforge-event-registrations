@@ -216,6 +216,7 @@ final class RegistrationsRelationManager extends RelationManager
             ->columns([
                 TextColumn::make('user.name')
                     ->label(__('event-registrations::messages.fields.user'))
+                    ->placeholder(__('event-registrations::messages.fields.account_gone'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('user.email')

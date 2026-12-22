@@ -52,7 +52,8 @@ final readonly class NotifyRegistrationManagers
                     Log::error('Could not queue the new registration notice for a manager.', [
                         'user_id' => $manager->getKey(),
                         'registration_id' => $event->registrationId,
-                        'exception' => $exception,
+                        // The class only: a message may carry what a person entered
+                        'exception' => $exception::class,
                     ]);
                 }
             });

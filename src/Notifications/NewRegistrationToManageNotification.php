@@ -14,6 +14,7 @@ use App\Application\SiteNotifications\DTOs\SiteNotificationGroupDTO;
 use App\Filament\Resources\EventResource;
 use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
 use Modules\EventRegistrations\Domain\Enums\RegistrationState;
@@ -26,7 +27,7 @@ use Modules\EventRegistrations\Policies\RegistrationListAccess;
  * (event-registrations#114). The mail to the address saved in the event is a separate notification
  * ({@see AdminNewRegistrationNotification}) and does not depend on this one.
  */
-final class NewRegistrationToManageNotification extends Notification implements HasMailCategory, HasMailSubject, HasSiteNotification, ShouldQueue
+final class NewRegistrationToManageNotification extends Notification implements HasMailCategory, HasMailSubject, HasSiteNotification, ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
 
