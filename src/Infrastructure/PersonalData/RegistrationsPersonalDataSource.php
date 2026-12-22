@@ -14,6 +14,7 @@ use App\Domain\PersonalData\PersonalDataLegalBasis;
 use App\Domain\PersonalData\ValueObjects\PersonalDataSubject;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Modules\EventRegistrations\Domain\Entities\EventRegistrationConfig;
 use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Models\EventRegistrationConfigModel;
 use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Models\EventRegistrationModel;
 
@@ -130,7 +131,7 @@ final readonly class RegistrationsPersonalDataSource implements PersonalDataSour
     private function answers(EventRegistrationModel $registration, ?EventRegistrationConfigModel $config): array
     {
         $given = $registration->form_data ?? [];
-        $questions = $registration->form_questions ?: $this->questionsOf($config);
+        $questions = $registration->form_questions ?: EventRegistrationConfig::questionsIn($config->custom_fields ?? []);
         $answers = [];
 
         // In the order of the form, then whatever answers no question of it
@@ -155,20 +156,6 @@ final readonly class RegistrationsPersonalDataSource implements PersonalDataSour
         }
 
         return $answers;
-    }
-
-    /**
-     * @return array<string, array{label: string, type: string}>
-     */
-    private function questionsOf(?EventRegistrationConfigModel $config): array
-    {
-        $questions = [];
-
-        foreach ($config->custom_fields ?? [] as $field) {
-            $questions[$field['name']] = ['label' => $field['label'], 'type' => $field['type']];
-        }
-
-        return $questions;
     }
 
     /**

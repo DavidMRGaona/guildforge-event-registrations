@@ -139,6 +139,33 @@ final class RegistrationsPersonalDataSourceTest extends PersonalDataSourceTestCa
         $this->assertStringNotContainsString('tshirt_size', (string) json_encode([$export->data, $export->records]));
     }
 
+    public function test_a_form_written_by_hand_with_pieces_missing_breaks_neither_signing_up_nor_the_export(): void
+    {
+        $event = $this->event();
+        // The panel cannot define questions yet: whatever is in the column was typed by hand
+        EventRegistrationConfigModel::query()->create([
+            'event_id' => $event->id,
+            'registration_enabled' => true,
+            'custom_fields' => [['name' => 'diet'], ['label' => 'Sin nombre', 'type' => 'text'], 'suelto', ['name' => 'car', 'label' => ['mal'], 'type' => 'checkbox']],
+        ]);
+        $user = UserModel::factory()->create();
+
+        $this->app->make(EventRegistrationServiceInterface::class)->register(new RegisterToEventDTO(
+            eventId: $event->id,
+            userId: $user->id,
+            formData: ['diet' => 'Sin gluten', 'car' => '1'],
+        ));
+        $older = UserModel::factory()->create();
+        $this->registrationOf($older, $event, ['form_data' => ['diet' => 'Vegana']]);
+
+        $unknown = __('event-registrations::personal_data.registrations.unknown_question');
+        $this->assertSame(
+            [['question' => $unknown, 'answer' => 'Sin gluten'], ['question' => $unknown, 'answer' => true]],
+            $this->exportOf($user)->data['registrations'][0]['answers'],
+        );
+        $this->assertSame([['question' => $unknown, 'answer' => 'Vegana']], $this->exportOf($older)->data['registrations'][0]['answers']);
+    }
+
     public function test_questions_that_read_alike_or_like_a_number_never_break_the_export(): void
     {
         $event = $this->event();

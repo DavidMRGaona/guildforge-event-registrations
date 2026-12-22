@@ -319,10 +319,29 @@ final class EventRegistrationConfig
      */
     public function askedQuestions(): array
     {
+        return self::questionsIn($this->customFields);
+    }
+
+    /**
+     * Each field name with its label and type. The column is written by hand today (the panel
+     * cannot define fields), so an entry with pieces missing is read as far as it goes.
+     *
+     * @param  array<mixed>  $fields
+     * @return array<string, array{label: string, type: string}>
+     */
+    public static function questionsIn(array $fields): array
+    {
         $questions = [];
 
-        foreach ($this->customFields as $field) {
-            $questions[$field['name']] = ['label' => $field['label'], 'type' => $field['type']];
+        foreach ($fields as $field) {
+            if (! is_array($field) || ! is_string($field['name'] ?? null)) {
+                continue;
+            }
+
+            $questions[$field['name']] = [
+                'label' => is_string($field['label'] ?? null) ? $field['label'] : '',
+                'type' => is_string($field['type'] ?? null) ? $field['type'] : '',
+            ];
         }
 
         return $questions;
@@ -362,9 +381,6 @@ final class EventRegistrationConfig
     }
 
     /**
-     * Update notification email.
-     */
-    /**
      * Whether this operation set the address: only then is it stored over an existing
      * configuration, so one read before an erasure never brings it back.
      */
@@ -373,6 +389,9 @@ final class EventRegistrationConfig
         return $this->notificationEmailWritten;
     }
 
+    /**
+     * Update notification email.
+     */
     public function setNotificationEmail(?string $email): void
     {
         $this->notificationEmail = $email;
