@@ -50,7 +50,7 @@ final class RegistrationEmailsCopyTest extends ModuleTestCase
         $text = implode(' ', $message->introLines);
 
         $this->assertSame('Inscripción confirmada: Jornada de rol', $message->subject);
-        $this->assertStringContainsString('«Jornada de rol»', $text);
+        $this->assertStringContainsString('"Jornada de rol"', $text);
         $this->assertStringContainsString('confirmada', $text);
         $this->assertStringNotContainsString('recibida', $text);
         $this->assertSame('¡Hola, John!', $message->greeting);
@@ -81,7 +81,7 @@ final class RegistrationEmailsCopyTest extends ModuleTestCase
         $message = (new WaitingListPromotedNotification($this->event, $this->registration(RegistrationState::Confirmed)))->toMail($this->user);
 
         $this->assertSame('¡Plaza disponible en Jornada de rol!', $message->subject);
-        $this->assertStringContainsString('«Jornada de rol»', implode(' ', $message->introLines));
+        $this->assertStringContainsString('"Jornada de rol"', implode(' ', $message->introLines));
     }
 
     public function test_every_mail_to_participants_carries_the_event_information(): void

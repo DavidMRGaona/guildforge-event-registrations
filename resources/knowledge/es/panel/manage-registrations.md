@@ -19,11 +19,11 @@ Los inscritos de un evento están en la pestaña **Inscripciones** de su ficha. 
 2. Entra en el evento.
 3. Abre la pestaña **Inscripciones**.
 
-Arriba, un resumen cuenta las inscripciones de cada estado, por ejemplo «12 Confirmados · 3 Lista de espera · 2 Pendientes». Cada fila muestra el **Usuario**, el **Email**, el **Estado**, la **Posición** en la lista de espera, la fecha en que se confirmó (**Confirmado el**) y la **Fecha de inscripción**. Puedes buscar por nombre o email y filtrar por **Estado**.
+Arriba, un resumen cuenta las inscripciones de cada estado, por ejemplo "12 Confirmados · 3 Lista de espera · 2 Pendientes". Cada fila muestra el **Usuario**, el **Email**, el **Estado**, la **Posición** en la lista de espera, la fecha en que se confirmó (**Confirmado el**) y la **Fecha de inscripción**. Puedes buscar por nombre o email y filtrar por **Estado**.
 
 ## Aviso de inscripciones nuevas
 
-Si puedes editar el evento y cambiar sus inscripciones, cada inscripción nueva te deja un aviso en la campana de la web, por ejemplo «Ana se inscribió en «Jornada de rol»», con su estado («Estado: Pendiente») y un enlace a esta pestaña. Las que llegan a un mismo evento mientras no lo abres se juntan en un solo aviso: «Ana y 4 más se inscribieron en «Jornada de rol»». No te avisa de tu propia inscripción ni de eventos ya terminados.
+Si puedes editar el evento y cambiar sus inscripciones, cada inscripción nueva te deja un aviso en la campana de la web, por ejemplo **Ana se inscribió en "Jornada de rol"**, con su estado ("Estado: Pendiente") y un enlace a esta pestaña. Las que llegan a un mismo evento mientras no lo abres se juntan en un solo aviso: **Ana y 4 más se inscribieron en "Jornada de rol"**. No te avisa de tu propia inscripción ni de eventos ya terminados.
 
 El aviso solo sale en la web, nunca por correo. Lo quitas en **Ajustes de la cuenta**, pestaña **Avisos**, con el interruptor **En la web** de **Inscripciones nuevas**. El correo al **Email de notificación** del evento sigue saliendo igual, con o sin estos avisos.
 
@@ -31,13 +31,13 @@ El aviso solo sale en la web, nunca por correo. Lo quitas en **Ajustes de la cue
 
 | Acción | Cuándo sale | Qué hace | Correo |
 |---|---|---|---|
-| **Confirmar** | Inscripción **Pendiente** o en **Lista de espera** | Le da plaza si queda alguna libre; con el evento lleno se niega: «No quedan plazas libres: el evento está completo.». Si venía de la lista de espera, quienes iban detrás suben un puesto. | «Inscripción confirmada: (evento)» |
-| **Rechazar** | Inscripción **Pendiente**, **Confirmado** o en **Lista de espera** | La rechaza. Si tenía plaza, pasa al primero de la lista de espera. | «Inscripción rechazada: (evento)» |
+| **Confirmar** | Inscripción **Pendiente** o en **Lista de espera** | Le da plaza si queda alguna libre. Con el evento lleno se niega: "No quedan plazas libres: el evento está completo.". Si venía de la lista de espera, quienes iban detrás suben un puesto. | "Inscripción confirmada: (evento)" |
+| **Rechazar** | Inscripción **Pendiente**, **Confirmado** o en **Lista de espera** | La rechaza. Si tenía plaza, pasa al primero de la lista de espera. | "Inscripción rechazada: (evento)" |
 | **Mover a lista de espera** | Inscripción **Confirmado** | La pone al final de la cola. Su plaza pasa a quien ya esperaba. | Ninguno |
 | **Editar** | Siempre, con el permiso **Editar inscripciones** | Cambia el **Estado** y las **Notas del administrador**, que solo se ven en el panel. | Ninguno |
 | **Borrar** | Siempre, con el permiso **Eliminar inscripciones** | Quita la inscripción. Si tenía plaza, pasa al primero de la lista de espera. | Ninguno |
 
-**Confirmar**, **Rechazar**, **Mover a lista de espera** y **Borrar** piden confirmación antes de hacer nada. Quien sube de la lista de espera a una plaza recibe «¡Plaza disponible en (evento)!». Los correos salen si están activados en la configuración del módulo; el de rechazo no tiene ajuste y sale siempre, también con **Rechazar seleccionados**.
+**Confirmar**, **Rechazar**, **Mover a lista de espera** y **Borrar** piden confirmación antes de hacer nada. Quien sube de la lista de espera a una plaza recibe "¡Plaza disponible en (evento)!". Los correos salen si están activados en la configuración del módulo. El de rechazo no tiene ajuste y sale siempre, también con **Rechazar seleccionados**.
 
 > [!TIP]
 > Para confirmar a alguien con su correo, usa **Confirmar**. Cambiar el estado con **Editar** no envía ningún correo ni mira las plazas libres.

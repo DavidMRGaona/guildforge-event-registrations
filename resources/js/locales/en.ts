@@ -10,8 +10,8 @@ export default {
     },
     eventRegistrationsSurveys: {
         manage: 'Event surveys',
-        respond: 'Answer “{title}”',
-        results: 'Results of “{title}”',
+        respond: 'Answer "{title}"',
+        results: 'Results of "{title}"',
     },
     eventRegistrationsEligibility: {
         membersOnly: 'Members only',

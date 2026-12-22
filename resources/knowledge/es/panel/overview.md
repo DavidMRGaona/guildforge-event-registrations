@@ -23,7 +23,7 @@ Un evento con las inscripciones habilitadas muestra en su página un botón para
 | Estado | Qué significa | Cómo llega ahí |
 |---|---|---|
 | **Pendiente** | Espera a que alguien la revise. No ocupa plaza. | Al inscribirse, si el evento **Requiere confirmación manual**. |
-| **Confirmado** | Tiene plaza. | Al inscribirse, si hay sitio y el evento confirma solo; con **Confirmar** en el panel; o al subir de la lista de espera. |
+| **Confirmado** | Tiene plaza. | Al inscribirse, si hay sitio y el evento confirma solo, con **Confirmar** en el panel o al subir de la lista de espera. |
 | **Lista de espera** | Está en la cola, con su **Posición**. | Al inscribirse con las plazas llenas, o con **Mover a lista de espera**. |
 | **Cancelado** | La persona se dio de baja. | Desde la web, hasta la fecha límite de cancelación o el inicio del evento. |
 | **Rechazado** | La organización no la acepta. | Con **Rechazar** en el panel. |

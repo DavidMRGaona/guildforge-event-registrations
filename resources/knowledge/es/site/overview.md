@@ -15,7 +15,7 @@ Algunos eventos de {{site_name}} piden inscripción: así la organización sabe 
 
 En la página del evento, encima de la descripción. Solo los eventos que piden inscripción tienen ese bloque: si no lo ves, el evento no la pide. Para inscribirte necesitas una cuenta y haber iniciado sesión.
 
-El bloque muestra un botón que cambia según el evento y tu situación, y debajo cuántas personas están confirmadas, por ejemplo «12 / 20 confirmados». Si hay gente en la lista de espera, también lo dice.
+El bloque muestra un botón que cambia según el evento y tu situación, y debajo cuántas personas están confirmadas, por ejemplo "12 / 20 confirmados". Si hay gente en la lista de espera, también lo dice.
 
 ## Plazas y lista de espera
 
@@ -37,7 +37,7 @@ El bloque muestra un botón que cambia según el evento y tu situación, y debaj
 
 ## Eventos solo para socios
 
-Un evento **Solo socios** admite solo a quien tiene el rol de {{association_role}}. En el bloque verás «Solo pueden inscribirse los socios de la asociación.». Si no tienes ese rol, el botón dice **Solo para socios** y no se puede pulsar.
+Un evento **Solo socios** admite solo a quien tiene el rol de {{association_role}}. En el bloque verás "Solo pueden inscribirse los socios de la asociación.". Si no tienes ese rol, el botón dice **Solo para socios** y no se puede pulsar.
 
 ## Estados de tu inscripción
 

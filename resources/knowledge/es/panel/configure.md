@@ -19,7 +19,7 @@ Las inscripciones de cada evento se configuran en su ficha, en la pestaña **Con
 2. Entra en el evento.
 3. Abre la pestaña **Configuración**.
 4. Activa **Inscripciones habilitadas**. Al activarlo aparecen las demás secciones.
-5. Rellena lo que necesites y pulsa **Guardar configuración**. Sale el aviso «Configuración guardada».
+5. Rellena lo que necesites y pulsa **Guardar configuración**. Sale el aviso "Configuración guardada".
 
 > [!IMPORTANT]
 > Esta pestaña se guarda con su propio botón, **Guardar configuración**. **Guardar cambios**, el botón de la pestaña **Detalles**, no guarda las inscripciones.
@@ -49,16 +49,16 @@ Ni el cierre ni la fecha límite pueden ser posteriores al inicio del evento: el
 
 ## Información para los inscritos
 
-En **Notificaciones** puedes escribir la **Información para los inscritos** de este evento: qué traer, dónde se entra, cómo llegar, a quién llamar. Por ejemplo, «Trae tu ejército pintado» o «La partida es en la sala 3: llama al timbre al llegar».
+En **Notificaciones** puedes escribir la **Información para los inscritos** de este evento: qué traer, dónde se entra, cómo llegar, a quién llamar. Por ejemplo, "Trae tu ejército pintado" o "La partida es en la sala 3: llama al timbre al llegar".
 
-- Sale, con el título «Información para los inscritos», en los correos de inscripción a quien se inscribe: inscripción recibida, inscripción confirmada, lista de espera, plaza disponible y recordatorio. No sale en los de rechazo ni de cancelación, ni en el aviso a la organización.
+- Sale, con el título "Información para los inscritos", en los correos de inscripción a quien se inscribe: inscripción recibida, inscripción confirmada, lista de espera, plaza disponible y recordatorio. No sale en los de rechazo ni de cancelación, ni en el aviso a la organización.
 - Sale también en la página del evento, debajo del botón de inscripción, pero solo para quien está inscrito (confirmado o en lista de espera), quien propuso el evento y quien gestiona las inscripciones en el panel. Nadie más la ve, así que puedes poner datos de contacto o de acceso.
-- Es texto con enlaces, de hasta 1000 caracteres. Las direcciones que empiezan por `http://` o `https://` se pueden pulsar; los asteriscos o el HTML salen tal cual. Los saltos de línea se respetan y una línea en blanco separa párrafos.
+- Es texto con enlaces, de hasta 1000 caracteres. Las direcciones que empiezan por `http://` o `https://` se pueden pulsar. Los asteriscos o el HTML salen tal cual. Los saltos de línea se respetan y una línea en blanco separa párrafos.
 - Se puede cambiar en cualquier momento, también con el evento publicado. Cada correo lleva la que haya cuando sale: un recordatorio enviado días después lleva la vigente. Los correos ya enviados no cambian.
 - Quien propuso el evento desde la web también puede cambiarla desde la página del evento, sin pasar por revisión. Cada cambio queda registrado con quién lo hizo y cuándo, nunca con el texto.
 - Vacía, los correos salen como siempre y la página no muestra nada.
 
-El texto que es igual en todos los eventos (cómo pagar, normas de la asociación) va mejor en **Contenido de los correos**: lo explica la guía «Ajustes de inscripciones».
+El texto que es igual en todos los eventos (cómo pagar, normas de la asociación) va mejor en **Contenido de los correos**: lo explica la guía "Ajustes de inscripciones".
 
 ## Email de notificación
 
@@ -74,7 +74,7 @@ Para cerrar las inscripciones antes de tiempo, pon un **Cierre de inscripciones*
 
 ## Si algo no sale bien
 
-- **«No puede ser posterior al inicio del evento (…)»**: el cierre o la fecha límite de cancelación caen después del inicio. Adelántalos o déjalos vacíos.
+- **"No puede ser posterior al inicio del evento (…)"**: el cierre o la fecha límite de cancelación caen después del inicio. Adelántalos o déjalos vacíos.
 - **La web no muestra el botón**: comprueba que **Inscripciones habilitadas** está activado y guardado, y que el evento está publicado.
 - **Nadie puede inscribirse aunque el botón sale**: mira la **Apertura de inscripciones** y el **Cierre de inscripciones**, y si el evento ya ha empezado.
 

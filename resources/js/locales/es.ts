@@ -10,8 +10,8 @@ export default {
     },
     eventRegistrationsSurveys: {
         manage: 'Encuestas del evento',
-        respond: 'Responder «{title}»',
-        results: 'Resultados de «{title}»',
+        respond: 'Responder "{title}"',
+        results: 'Resultados de "{title}"',
     },
     eventRegistrationsEligibility: {
         membersOnly: 'Solo para socios',

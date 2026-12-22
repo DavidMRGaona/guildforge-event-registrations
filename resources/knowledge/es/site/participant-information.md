@@ -20,7 +20,7 @@ Puedes cambiarla cuando quieras, también con el evento ya publicado, y no vuelv
 
 ## Qué puedes escribir
 
-- Texto de hasta 1000 caracteres; el contador te dice cuántos llevas.
+- Texto de hasta 1000 caracteres. El contador te dice cuántos llevas.
 - Las direcciones que empiezan por `http://` o `https://` se pueden pulsar. Los asteriscos o el HTML salen tal cual.
 - Los saltos de línea se respetan y una línea en blanco separa párrafos.
 
