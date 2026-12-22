@@ -11,6 +11,8 @@ use Modules\EventRegistrations\Domain\Enums\CancellationClosedReason;
 
 final class EventRegistrationConfig
 {
+    private bool $notificationEmailWritten = false;
+
     /**
      * @param  array<array{name: string, label: string, type: string, required: bool, options?: array<string>}>  $customFields
      */
@@ -362,8 +364,18 @@ final class EventRegistrationConfig
     /**
      * Update notification email.
      */
+    /**
+     * Whether this operation set the address: only then is it stored over an existing
+     * configuration, so one read before an erasure never brings it back.
+     */
+    public function hasNewNotificationEmail(): bool
+    {
+        return $this->notificationEmailWritten;
+    }
+
     public function setNotificationEmail(?string $email): void
     {
         $this->notificationEmail = $email;
+        $this->notificationEmailWritten = true;
     }
 }

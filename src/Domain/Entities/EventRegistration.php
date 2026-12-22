@@ -12,6 +12,14 @@ use Modules\EventRegistrations\Domain\ValueObjects\EventRegistrationId;
 
 final class EventRegistration
 {
+    // What this operation wrote: only that is stored over an existing registration, so one read
+    // before an erasure never brings back what was erased
+    private bool $answersWritten = false;
+
+    private bool $notesWritten = false;
+
+    private bool $adminNotesWritten = false;
+
     /**
      * @param  array<string, mixed>  $formData
      * @param  array<string, array{label: string, type: string}>  $formQuestions  as read when answering
@@ -71,6 +79,21 @@ final class EventRegistration
     public function formQuestions(): array
     {
         return $this->formQuestions;
+    }
+
+    public function hasNewAnswers(): bool
+    {
+        return $this->answersWritten;
+    }
+
+    public function hasNewNotes(): bool
+    {
+        return $this->notesWritten;
+    }
+
+    public function hasNewAdminNotes(): bool
+    {
+        return $this->adminNotesWritten;
     }
 
     public function notes(): ?string
@@ -193,6 +216,7 @@ final class EventRegistration
     public function updateNotes(?string $notes): void
     {
         $this->notes = $notes;
+        $this->notesWritten = true;
     }
 
     /**
@@ -201,6 +225,7 @@ final class EventRegistration
     public function updateAdminNotes(?string $adminNotes): void
     {
         $this->adminNotes = $adminNotes;
+        $this->adminNotesWritten = true;
     }
 
     /**
@@ -211,6 +236,7 @@ final class EventRegistration
     public function updateFormData(array $formData): void
     {
         $this->formData = $formData;
+        $this->answersWritten = true;
     }
 
     /**
@@ -257,6 +283,8 @@ final class EventRegistration
         $this->formData = $formData;
         $this->formQuestions = $formQuestions;
         $this->notes = $notes;
+        $this->answersWritten = true;
+        $this->notesWritten = true;
         $this->position = null;
         $this->confirmedAt = null;
         $this->cancelledAt = null;
