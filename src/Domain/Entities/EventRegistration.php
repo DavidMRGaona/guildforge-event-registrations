@@ -14,6 +14,7 @@ final class EventRegistration
 {
     /**
      * @param  array<string, mixed>  $formData
+     * @param  array<string, array{label: string, type: string}>  $formQuestions  as read when answering
      */
     public function __construct(
         private readonly EventRegistrationId $id,
@@ -28,6 +29,7 @@ final class EventRegistration
         private ?DateTimeImmutable $cancelledAt = null,
         private readonly ?DateTimeImmutable $createdAt = null,
         private readonly ?DateTimeImmutable $updatedAt = null,
+        private array $formQuestions = [],
     ) {}
 
     public function id(): EventRegistrationId
@@ -61,6 +63,14 @@ final class EventRegistration
     public function formData(): array
     {
         return $this->formData;
+    }
+
+    /**
+     * @return array<string, array{label: string, type: string}>
+     */
+    public function formQuestions(): array
+    {
+        return $this->formQuestions;
     }
 
     public function notes(): ?string
@@ -239,11 +249,13 @@ final class EventRegistration
      * Reactivate a cancelled or rejected registration.
      *
      * @param  array<string, mixed>  $formData
+     * @param  array<string, array{label: string, type: string}>  $formQuestions
      */
-    public function reactivate(RegistrationState $newState, array $formData = [], ?string $notes = null): void
+    public function reactivate(RegistrationState $newState, array $formData = [], ?string $notes = null, array $formQuestions = []): void
     {
         $this->state = $newState;
         $this->formData = $formData;
+        $this->formQuestions = $formQuestions;
         $this->notes = $notes;
         $this->position = null;
         $this->confirmedAt = null;

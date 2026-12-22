@@ -311,6 +311,22 @@ final class EventRegistrationConfig
     }
 
     /**
+     * The questions as whoever registers reads them now, to be kept with their answers.
+     *
+     * @return array<string, array{label: string, type: string}>
+     */
+    public function askedQuestions(): array
+    {
+        $questions = [];
+
+        foreach ($this->customFields as $field) {
+            $questions[$field['name']] = ['label' => $field['label'], 'type' => $field['type']];
+        }
+
+        return $questions;
+    }
+
+    /**
      * Update custom fields.
      *
      * @param  array<array{name: string, label: string, type: string, required: bool, options?: array<string>}>  $fields

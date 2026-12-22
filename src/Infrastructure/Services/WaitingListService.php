@@ -45,7 +45,7 @@ final readonly class WaitingListService implements WaitingListServiceInterface
         // Reactivate existing cancelled/rejected registration or create new one
         if ($existingRegistration instanceof EventRegistration && $existingRegistration->state()->isFinal()) {
             $registration = $existingRegistration;
-            $registration->reactivate(RegistrationState::WaitingList, $formData);
+            $registration->reactivate(RegistrationState::WaitingList, $formData, formQuestions: $config?->askedQuestions() ?? []);
             $registration->updatePosition($position);
         } else {
             $registration = new EventRegistration(
@@ -55,6 +55,7 @@ final readonly class WaitingListService implements WaitingListServiceInterface
                 state: RegistrationState::WaitingList,
                 position: $position,
                 formData: $formData,
+                formQuestions: $config?->askedQuestions() ?? [],
             );
         }
 

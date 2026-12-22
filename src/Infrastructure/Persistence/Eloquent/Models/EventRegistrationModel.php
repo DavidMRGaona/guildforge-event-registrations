@@ -20,6 +20,7 @@ use Modules\EventRegistrations\Domain\Enums\RegistrationState;
  * @property RegistrationState $state
  * @property int|null $position
  * @property array<string, mixed>|null $form_data
+ * @property array<string, array{label: string, type: string}>|null $form_questions
  * @property string|null $notes
  * @property string|null $admin_notes
  * @property Carbon|null $confirmed_at
@@ -48,6 +49,7 @@ final class EventRegistrationModel extends Model
         'state',
         'position',
         'form_data',
+        'form_questions',
         'notes',
         'admin_notes',
         'confirmed_at',
@@ -64,6 +66,7 @@ final class EventRegistrationModel extends Model
             'state' => RegistrationState::class,
             'position' => 'integer',
             'form_data' => 'array',
+            'form_questions' => 'array',
             'confirmed_at' => 'datetime',
             'cancelled_at' => 'datetime',
             'reminder_sent_at' => 'datetime',

@@ -1,0 +1,277 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\EventRegistrations\Tests\Feature\PersonalData;
+
+use App\Application\PersonalData\Contracts\PersonalDataSourceInterface;
+use App\Application\PersonalData\DTOs\PersonalDataExportDTO;
+use App\Domain\PersonalData\PersonalDataErasureOutcome;
+use App\Domain\PersonalData\ValueObjects\PersonalDataSubject;
+use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
+use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
+use Illuminate\Support\Facades\DB;
+use Modules\EventRegistrations\Application\DTOs\RegisterToEventDTO;
+use Modules\EventRegistrations\Application\Services\EventRegistrationServiceInterface;
+use Modules\EventRegistrations\Domain\Enums\RegistrationState;
+use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Models\EventRegistrationConfigModel;
+use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Models\EventRegistrationModel;
+use Modules\EventRegistrations\Infrastructure\PersonalData\RegistrationsPersonalDataSource;
+use Tests\Support\PersonalData\PersonalDataPerson;
+use Tests\Support\PersonalData\PersonalDataSourceTestCase;
+
+/**
+ * The registrations as personal data (event-registrations#159): what the person wrote, what the
+ * organisers wrote about them and the registration itself.
+ */
+final class RegistrationsPersonalDataSourceTest extends PersonalDataSourceTestCase
+{
+    private const string TABLE = 'event_registrations_registrations';
+
+    protected ?string $moduleName = 'event-registrations';
+
+    protected function personalDataSource(): PersonalDataSourceInterface
+    {
+        return $this->app->make(RegistrationsPersonalDataSource::class);
+    }
+
+    protected function seedPersonalData(PersonalDataSubject $subject, PersonalDataPerson $person): void
+    {
+        EventRegistrationModel::query()->create([
+            'event_id' => $this->event()->id,
+            'user_id' => $subject->userId(),
+            'state' => RegistrationState::Confirmed,
+            'form_data' => [
+                'full_name' => $person->name(),
+                'contact' => $person->email,
+                'phone' => $person->phone,
+            ],
+            'form_questions' => ['full_name' => ['label' => 'Nombre', 'type' => 'text']],
+            'notes' => "Llámame al {$person->phone}",
+            'admin_notes' => "{$person->name()} paga en la puerta",
+            'confirmed_at' => now(),
+        ]);
+    }
+
+    protected function personalDataTables(): array
+    {
+        return [self::TABLE];
+    }
+
+    public function test_every_table_of_the_module_is_accounted_for(): void
+    {
+        $covered = [
+            self::TABLE,
+            // The notification address (its own source); the rest is the event's content
+            'event_registrations_configs',
+            // Ids of events only
+            'event_registrations_survey_ends',
+            'event_registrations_activity_ends',
+        ];
+
+        $tables = array_values(array_filter(
+            array_map(static fn (array $table): string => $table['name'], DB::getSchemaBuilder()->getTables()),
+            static fn (string $table): bool => str_starts_with($table, 'event_registrations_'),
+        ));
+
+        $this->assertEqualsCanonicalizing($covered, $tables, 'A new table needs a source or a reason why it holds nothing about a person.');
+    }
+
+    public function test_the_answers_carry_the_questions_as_they_were_read(): void
+    {
+        $event = $this->eventAsking([
+            ['name' => 'experience', 'label' => 'Experiencia previa', 'type' => 'select', 'required' => true, 'options' => ['Ninguna', 'Mucha']],
+            ['name' => 'car', 'label' => '¿Vienes en coche?', 'type' => 'checkbox', 'required' => false],
+        ]);
+        $user = UserModel::factory()->create();
+        $this->app->make(EventRegistrationServiceInterface::class)->register(new RegisterToEventDTO(
+            eventId: $event->id,
+            userId: $user->id,
+            formData: ['experience' => 'Mucha', 'car' => '1'],
+        ));
+
+        // The form changes afterwards: one question reworded, the other removed
+        $this->ask($event, [['name' => 'experience', 'label' => 'Nivel', 'type' => 'text', 'required' => false]]);
+
+        $export = $this->exportOf($user);
+
+        $this->assertSame(
+            [['question' => 'Experiencia previa', 'answer' => 'Mucha'], ['question' => '¿Vienes en coche?', 'answer' => true]],
+            $export->data['registrations'][0]['answers'],
+        );
+        $fields = $export->records[0]->fields;
+        $this->assertSame('Mucha', $fields['Experiencia previa']);
+        $this->assertSame('Sí', $fields['¿Vienes en coche?']);
+        $this->assertArrayNotHasKey('experience', $fields);
+    }
+
+    public function test_joining_the_waiting_list_keeps_the_questions_too(): void
+    {
+        $event = $this->eventAsking([['name' => 'diet', 'label' => 'Alergias', 'type' => 'text', 'required' => false]], maxParticipants: 1);
+        $this->app->make(EventRegistrationServiceInterface::class)->register(new RegisterToEventDTO(eventId: $event->id, userId: UserModel::factory()->create()->id));
+        $user = UserModel::factory()->create();
+        $this->app->make(EventRegistrationServiceInterface::class)->register(new RegisterToEventDTO(eventId: $event->id, userId: $user->id, formData: ['diet' => 'Frutos secos']));
+        $this->ask($event, []);
+
+        $export = $this->exportOf($user);
+
+        $this->assertSame(RegistrationState::WaitingList->value, $export->data['registrations'][0]['state']);
+        $this->assertSame([['question' => 'Alergias', 'answer' => 'Frutos secos']], $export->data['registrations'][0]['answers']);
+    }
+
+    public function test_an_older_registration_takes_the_questions_of_today_and_never_shows_a_key(): void
+    {
+        $event = $this->eventAsking([
+            ['name' => 'experience', 'label' => 'Experiencia previa', 'type' => 'text', 'required' => false],
+            ['name' => 'car', 'label' => '¿Vienes en coche?', 'type' => 'checkbox', 'required' => false],
+        ]);
+        $user = UserModel::factory()->create();
+        $this->registrationOf($user, $event, ['form_data' => ['experience' => 'Alguna', 'car' => '', 'tshirt_size' => 'XL']]);
+
+        $export = $this->exportOf($user);
+
+        $unknown = __('event-registrations::personal_data.registrations.unknown_question');
+        $this->assertSame('Pregunta que ya no está en el formulario', $unknown);
+        $this->assertSame(
+            [['question' => 'Experiencia previa', 'answer' => 'Alguna'], ['question' => '¿Vienes en coche?', 'answer' => false], ['question' => $unknown, 'answer' => 'XL']],
+            $export->data['registrations'][0]['answers'],
+        );
+        $this->assertStringNotContainsString('tshirt_size', (string) json_encode([$export->data, $export->records]));
+    }
+
+    public function test_questions_that_read_alike_or_like_a_number_never_break_the_export(): void
+    {
+        $event = $this->event();
+        $user = UserModel::factory()->create();
+        $this->registrationOf($user, $event, [
+            'form_data' => ['a' => 'uno', 'b' => 'dos', 'c' => 'tres', 'd' => 'cuatro'],
+            'form_questions' => [
+                'a' => ['label' => 'Notas', 'type' => 'text'],
+                'b' => ['label' => 'Notas', 'type' => 'text'],
+                'c' => ['label' => '2', 'type' => 'text'],
+                'd' => ['label' => '  ', 'type' => 'text'],
+            ],
+            'notes' => 'mis notas',
+        ]);
+
+        $fields = $this->exportOf($user)->records[0]->fields;
+
+        foreach (['mis notas', 'uno', 'dos', 'tres', 'cuatro'] as $value) {
+            $this->assertContains($value, $fields);
+        }
+    }
+
+    public function test_the_export_holds_the_registration_and_both_kinds_of_notes(): void
+    {
+        $user = UserModel::factory()->create();
+        $event = $this->event(['title' => 'Jornada de rol']);
+        $this->registrationOf($user, $event, [
+            'state' => RegistrationState::WaitingList,
+            'position' => 3,
+            'notes' => 'Llego tarde',
+            'admin_notes' => 'Debe una cuota',
+        ]);
+
+        $export = $this->exportOf($user);
+
+        $registration = $export->data['registrations'][0];
+        $this->assertSame($event->id, $registration['event_id']);
+        $this->assertSame('Jornada de rol', $registration['event_title']);
+        $this->assertSame(3, $registration['waiting_list_position']);
+        $this->assertSame('Llego tarde', $registration['notes']);
+        $this->assertSame('Debe una cuota', $registration['organisation_notes']);
+        $this->assertSame('Jornada de rol', $export->records[0]->title);
+        $this->assertContains('Debe una cuota', $export->records[0]->fields);
+    }
+
+    public function test_erasing_empties_what_was_written_and_keeps_the_place(): void
+    {
+        $user = UserModel::factory()->create();
+        $event = $this->event();
+        $registration = $this->registrationOf($user, $event, [
+            'state' => RegistrationState::WaitingList,
+            'position' => 2,
+            'form_data' => ['phone' => '600000000'],
+            'form_questions' => ['phone' => ['label' => 'Teléfono', 'type' => 'text']],
+            'notes' => 'Llego tarde',
+            'admin_notes' => 'Debe una cuota',
+        ]);
+
+        $erasure = DB::transaction(fn () => $this->personalDataSource()->eraseFor(PersonalDataSubject::forAccount($user->id)));
+
+        $this->assertSame(PersonalDataErasureOutcome::Anonymized, $erasure->outcome);
+        $row = $registration->fresh();
+        $this->assertNull($row?->form_data);
+        $this->assertNull($row?->form_questions);
+        $this->assertNull($row?->notes);
+        $this->assertNull($row?->admin_notes);
+        $this->assertSame(RegistrationState::WaitingList, $row?->state);
+        $this->assertSame(2, $row?->position);
+        $this->assertSame($user->id, $row?->user_id);
+        $this->assertSame([], $this->exportOf($user)->data['registrations'][0]['answers']);
+    }
+
+    public function test_an_account_with_no_registrations_has_nothing(): void
+    {
+        $subject = PersonalDataSubject::forAccount(UserModel::factory()->create()->id);
+
+        $this->assertTrue($this->personalDataSource()->exportFor($subject)->isEmpty());
+        $this->assertSame(PersonalDataErasureOutcome::Erased, DB::transaction(fn () => $this->personalDataSource()->eraseFor($subject))->outcome);
+    }
+
+    private function exportOf(UserModel $user): PersonalDataExportDTO
+    {
+        return $this->personalDataSource()->exportFor(PersonalDataSubject::forAccount($user->id));
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    private function event(array $attributes = []): EventModel
+    {
+        return EventModel::factory()->published()->create([
+            'start_date' => now()->addWeek(),
+            'end_date' => now()->addWeek()->addHours(4),
+            ...$attributes,
+        ]);
+    }
+
+    /**
+     * @param  list<array{name: string, label: string, type: string, required: bool, options?: array<string>}>  $questions
+     */
+    private function eventAsking(array $questions, ?int $maxParticipants = null): EventModel
+    {
+        $event = $this->event();
+        $this->ask($event, $questions, $maxParticipants);
+
+        return $event;
+    }
+
+    /**
+     * @param  list<array{name: string, label: string, type: string, required: bool, options?: array<string>}>  $questions
+     */
+    private function ask(EventModel $event, array $questions, ?int $maxParticipants = null): void
+    {
+        $config = EventRegistrationConfigModel::query()->firstOrNew(['event_id' => $event->id]);
+        $config->fill(['registration_enabled' => true, 'custom_fields' => $questions]);
+
+        if ($maxParticipants !== null) {
+            $config->max_participants = $maxParticipants;
+        }
+
+        $config->save();
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    private function registrationOf(UserModel $user, EventModel $event, array $attributes = []): EventRegistrationModel
+    {
+        return EventRegistrationModel::query()->create([
+            'event_id' => $event->id,
+            'user_id' => $user->id,
+            'state' => RegistrationState::Confirmed,
+            ...$attributes,
+        ]);
+    }
+}

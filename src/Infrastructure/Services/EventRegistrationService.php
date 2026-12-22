@@ -126,7 +126,7 @@ final readonly class EventRegistrationService implements EventRegistrationServic
         // Reactivate an existing cancelled registration or create a new one
         if ($existing instanceof EventRegistration && $existing->state()->isFinal()) {
             $registration = $existing;
-            $registration->reactivate($state, $dto->formData, $dto->notes);
+            $registration->reactivate($state, $dto->formData, $dto->notes, $config->askedQuestions());
         } else {
             $registration = new EventRegistration(
                 id: EventRegistrationId::generate(),
@@ -135,6 +135,7 @@ final readonly class EventRegistrationService implements EventRegistrationServic
                 state: $state,
                 formData: $dto->formData,
                 notes: $dto->notes,
+                formQuestions: $config->askedQuestions(),
             );
         }
 

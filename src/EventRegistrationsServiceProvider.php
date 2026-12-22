@@ -14,6 +14,7 @@ use App\Application\Mail\DTOs\MailCategoryDTO;
 use App\Application\Mail\Services\MailSubjectMuteServiceInterface;
 use App\Application\Modules\DTOs\PermissionDTO;
 use App\Application\Modules\DTOs\SlotRegistrationDTO;
+use App\Application\PersonalData\Contracts\PersonalDataSourceInterface;
 use App\Application\Profiles\Contracts\ProfileSectionInterface;
 use App\Application\Profiles\Contracts\ProfileStatInterface;
 use App\Application\Proposals\Contracts\EventProposalRequestInterface;
@@ -63,6 +64,7 @@ use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Models\EventR
 use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Models\EventRegistrationModel;
 use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Repositories\EloquentEventRegistrationConfigRepository;
 use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Repositories\EloquentEventRegistrationRepository;
+use Modules\EventRegistrations\Infrastructure\PersonalData\RegistrationsPersonalDataSource;
 use Modules\EventRegistrations\Infrastructure\Profiles\AttendedEventsProfileStat;
 use Modules\EventRegistrations\Infrastructure\Profiles\PastEventsProfileSection;
 use Modules\EventRegistrations\Infrastructure\Profiles\RegistrationsVisibleOnProfile;
@@ -495,6 +497,16 @@ final class EventRegistrationsServiceProvider extends ModuleServiceProvider
     public function registerEventProposalRequests(): array
     {
         return [RegistrationsProposalRequest::class];
+    }
+
+    /**
+     * What the module keeps of a person, to hand over and erase (core >= 3.117, core#1055).
+     *
+     * @return list<class-string<PersonalDataSourceInterface>>
+     */
+    public function registerPersonalDataSources(): array
+    {
+        return [RegistrationsPersonalDataSource::class];
     }
 
     /**
