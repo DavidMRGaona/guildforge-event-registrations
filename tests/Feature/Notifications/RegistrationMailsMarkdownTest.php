@@ -169,7 +169,7 @@ final class RegistrationMailsMarkdownTest extends ModuleTestCase
         $message = $this->mail('received');
 
         $this->assertContains('**Ubicación:** Sala 2', $message->introLines);
-        $this->assertContains('Hemos recibido tu inscripción al evento «Jornada de rol».', $message->introLines);
+        $this->assertContains('Hemos recibido tu inscripción al evento "Jornada de rol".', $message->introLines);
         $this->assertSame('¡Hola, John!', $message->greeting);
     }
 

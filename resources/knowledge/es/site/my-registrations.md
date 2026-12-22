@@ -21,13 +21,13 @@ Las inscripciones salen en grupos:
 
 - **Próximos eventos**: los que aún no han terminado, del más cercano al más lejano.
 - **Eventos pasados**: los que ya terminaron, del más reciente al más antiguo.
-- **Eventos no disponibles**: eventos que ya no se publican. Salen como «Evento no disponible», sin enlace.
+- **Eventos no disponibles**: eventos que ya no se publican. Salen como "Evento no disponible", sin enlace.
 
-Cada inscripción muestra el nombre del evento, su fecha y hora, el lugar si lo tiene y el estado: **Confirmado**, **Pendiente**, **Lista de espera**, **Cancelado** o **Rechazado**. Si estás en la lista de espera, también ves tu puesto, por ejemplo «Puesto 2 en la lista de espera».
+Cada inscripción muestra el nombre del evento, su fecha y hora, el lugar si lo tiene y el estado: **Confirmado**, **Pendiente**, **Lista de espera**, **Cancelado** o **Rechazado**. Si estás en la lista de espera, también ves tu puesto, por ejemplo "Puesto 2 en la lista de espera".
 
 Pulsa el nombre de un evento para abrir su página. Desde ahí puedes cancelar tu inscripción.
 
-Si aún no te has inscrito en nada, verás «Todavía no te has inscrito en ningún evento.» y el enlace **Ver eventos**.
+Si aún no te has inscrito en nada, verás "Todavía no te has inscrito en ningún evento." y el enlace **Ver eventos**.
 
 ## Verlas en tu calendario
 
@@ -35,8 +35,8 @@ Los eventos en los que estás **confirmado** salen también en tu calendario per
 
 ## Si algo no sale bien
 
-- **«Para ver tus inscripciones, verifica tu email.»**: pulsa **Ver cómo** y sigue la guía de verificación.
-- **«No se han podido cargar tus inscripciones.»**: pulsa **Reintentar**.
-- **«Tu sesión ha caducado. Recarga la página para volver a iniciar sesión.»**: pulsa **Recargar la página**.
+- **"Para ver tus inscripciones, verifica tu email."**: pulsa **Ver cómo** y sigue la guía de verificación.
+- **"No se han podido cargar tus inscripciones."**: pulsa **Reintentar**.
+- **"Tu sesión ha caducado. Recarga la página para volver a iniciar sesión."**: pulsa **Recargar la página**.
 
 [[action:profile.show?tab=event-registrations|Ver mis inscripciones]]

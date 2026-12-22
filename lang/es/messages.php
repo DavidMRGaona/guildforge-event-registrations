@@ -205,16 +205,16 @@ return [
 
     // Notices in the bell
     'notices' => [
-        'registered' => 'Tu inscripción a «:event» está pendiente de revisión',
-        'registered_confirmed' => 'Tu inscripción a «:event» está confirmada',
-        'registered_waiting_list' => 'Estás en la lista de espera de «:event»',
-        'confirmed' => 'Tu inscripción a «:event» ha sido confirmada',
-        'promoted' => 'Hay plaza para ti en «:event»',
-        'cancelled' => 'Tu inscripción a «:event» ha sido cancelada',
-        'rejected' => 'Tu inscripción a «:event» no ha sido aceptada',
-        'reminder' => 'Recordatorio: «:event» empieza pronto',
-        'manager_registered' => ':user se inscribió en «:event»',
-        'manager_registered_grouped' => '{0} :user se inscribió en «:event»|{1} :user y 1 más se inscribieron en «:event»|[2,*] :user y :count más se inscribieron en «:event»',
+        'registered' => 'Tu inscripción a ":event" está pendiente de revisión',
+        'registered_confirmed' => 'Tu inscripción a ":event" está confirmada',
+        'registered_waiting_list' => 'Estás en la lista de espera de ":event"',
+        'confirmed' => 'Tu inscripción a ":event" ha sido confirmada',
+        'promoted' => 'Hay plaza para ti en ":event"',
+        'cancelled' => 'Tu inscripción a ":event" ha sido cancelada',
+        'rejected' => 'Tu inscripción a ":event" no ha sido aceptada',
+        'reminder' => 'Recordatorio: ":event" empieza pronto',
+        'manager_registered' => ':user se inscribió en ":event"',
+        'manager_registered_grouped' => '{0} :user se inscribió en ":event"|{1} :user y 1 más se inscribieron en ":event"|[2,*] :user y :count más se inscribieron en ":event"',
         'manager_state' => 'Estado: :state',
         'manager_state_position' => 'Estado: :state (puesto :position)',
     ],
@@ -230,7 +230,7 @@ return [
 
         // Confirmation email
         'confirmed_subject' => 'Inscripción confirmada: :event',
-        'confirmed_body' => 'Tu inscripción al evento «:event» ha sido confirmada.',
+        'confirmed_body' => 'Tu inscripción al evento ":event" ha sido confirmada.',
 
         // Waiting list email
         'waiting_list_subject' => 'Lista de espera: :event',
@@ -239,36 +239,36 @@ return [
 
         // Promotion email
         'promoted_subject' => '¡Plaza disponible en :event!',
-        'promoted_body' => '¡Buenas noticias! Se ha liberado una plaza en el evento «:event».',
+        'promoted_body' => '¡Buenas noticias! Se ha liberado una plaza en el evento ":event".',
         'promoted_info' => 'Tu inscripción ha sido confirmada automáticamente.',
 
         // Cancellation email
         'cancelled_subject' => 'Inscripción cancelada: :event',
-        'cancelled_body' => 'Tu inscripción al evento «:event» ha sido cancelada.',
+        'cancelled_body' => 'Tu inscripción al evento ":event" ha sido cancelada.',
         'cancelled_info' => 'Si deseas volver a inscribirte, puedes hacerlo desde la página del evento.',
 
         // Registration email
         'registered_subject' => 'Inscripción recibida: :event',
-        'registered_body' => 'Hemos recibido tu inscripción al evento «:event».',
+        'registered_body' => 'Hemos recibido tu inscripción al evento ":event".',
         'registered_pending' => 'Tu inscripción está pendiente de confirmación por parte de un administrador.',
-        'registered_confirmed_body' => 'Te has inscrito en el evento «:event» y tu plaza está confirmada.',
-        'registered_waiting_list_body' => 'Te has apuntado a la lista de espera del evento «:event».',
+        'registered_confirmed_body' => 'Te has inscrito en el evento ":event" y tu plaza está confirmada.',
+        'registered_waiting_list_body' => 'Te has apuntado a la lista de espera del evento ":event".',
 
         // Rejection email
         'rejected_subject' => 'Inscripción rechazada: :event',
-        'rejected_body' => 'Lamentamos informarte de que tu inscripción al evento «:event» ha sido rechazada.',
+        'rejected_body' => 'Lamentamos informarte de que tu inscripción al evento ":event" ha sido rechazada.',
 
         // Admin notification email
         'admin_greeting' => '¡Hola!',
         'admin_new_registration_subject' => 'Nueva inscripción: :event',
-        'admin_new_registration_body' => ':user (:email) se ha inscrito al evento «:event».',
+        'admin_new_registration_body' => ':user (:email) se ha inscrito al evento ":event".',
         'admin_registration_state' => 'Estado de la inscripción: **:state**',
         'admin_waiting_list_position' => 'Posición en lista de espera: **:position**',
         'admin_requires_confirmation' => 'Esta inscripción requiere confirmación manual.',
 
         // Reminder email
         'reminder_subject' => 'Recordatorio: :event, :date',
-        'reminder_body' => 'Te recordamos tu inscripción en el evento «:event», que empieza el :date.',
+        'reminder_body' => 'Te recordamos tu inscripción en el evento ":event", que empieza el :date.',
         'reminder_cancel' => 'Si al final no puedes venir, cancela tu inscripción desde la página del evento para dejar la plaza libre.',
 
         // Editable from «Contenido de los correos» (event-registrations#151)

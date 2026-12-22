@@ -97,7 +97,7 @@ final class ManagerSiteNotificationsTest extends ModuleTestCase
 
         $items = app(SiteNotificationServiceInterface::class)->latest($manager, 10);
         $this->assertCount(1, $items);
-        $this->assertSame('Ana se inscribió en «Jornada de rol»', $items[0]->title);
+        $this->assertSame('Ana se inscribió en "Jornada de rol"', $items[0]->title);
         $this->assertSame('Estado: Pendiente', $items[0]->body);
         $this->assertStringStartsWith('/admin/', $items[0]->url);
         $this->assertStringContainsString('jornada-de-rol/edit', $items[0]->url);
@@ -145,7 +145,7 @@ final class ManagerSiteNotificationsTest extends ModuleTestCase
         $this->assertCount(2, $items);
         $grouped = collect($items)->first(fn (SiteNotificationItemDTO $item): bool => str_contains($item->title, 'Jornada de rol'));
         $this->assertNotNull($grouped);
-        $this->assertSame('Carla y 2 más se inscribieron en «Jornada de rol»', $grouped->title);
+        $this->assertSame('Carla y 2 más se inscribieron en "Jornada de rol"', $grouped->title);
     }
 
     public function test_the_display_name_is_preferred(): void
@@ -155,7 +155,7 @@ final class ManagerSiteNotificationsTest extends ModuleTestCase
 
         $this->register($event, UserModel::factory()->create(['name' => 'Ana López', 'display_name' => 'Ana']), RegistrationState::Confirmed);
 
-        $this->assertSame('Ana se inscribió en «Jornada de rol»', app(SiteNotificationServiceInterface::class)->latest($manager, 1)[0]->title);
+        $this->assertSame('Ana se inscribió en "Jornada de rol"', app(SiteNotificationServiceInterface::class)->latest($manager, 1)[0]->title);
     }
 
     /**

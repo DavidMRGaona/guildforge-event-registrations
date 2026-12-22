@@ -45,9 +45,9 @@ Estos interruptores valen para todo el sitio. Además, cada persona elige en **A
 
 | Interruptor | Cuándo sale el correo |
 |---|---|
-| **Enviar email de inscripción** | Al inscribirse: «Inscripción confirmada», «Inscripción recibida» si queda pendiente o «Lista de espera» con su posición. |
+| **Enviar email de inscripción** | Al inscribirse: "Inscripción confirmada", "Inscripción recibida" si queda pendiente o "Lista de espera" con su posición. |
 | **Enviar email de confirmación** | Cuando confirmas una inscripción en el panel. Si el de inscripción está apagado, también al inscribirse con plaza. |
-| **Enviar email de promoción** | Cuando sube de la lista de espera a una plaza: «¡Plaza disponible en (evento)!». Si está apagado, recibe el de confirmación. |
+| **Enviar email de promoción** | Cuando sube de la lista de espera a una plaza: "¡Plaza disponible en (evento)!". Si está apagado, recibe el de confirmación. |
 | **Enviar email de cancelación** | Cuando cancela su inscripción desde la web. |
 | **Enviar recordatorio antes del evento** | Antes del inicio, a cada inscripción **Confirmado**. Viene desactivado. |
 
@@ -59,11 +59,11 @@ Para que salga cualquier correo, el correo de la web tiene que estar configurado
 
 El texto de los siete correos a quien se inscribe (inscripción recibida, inscripción confirmada, lista de espera, plaza disponible, recordatorio, inscripción rechazada e inscripción cancelada) se cambia, si tienes permiso para editar el contenido de los correos, en **Sistema** → **Configuración** → **Contenido de los correos**. Puedes cambiar el asunto, sustituir la frase general del correo por un texto propio (por ejemplo, cómo se paga la entrada o las normas de la asociación) y añadir una despedida. En todos menos el de rechazo y el de cancelación puedes añadir hasta dos botones.
 
-- El saludo, las líneas con el evento, la fecha, el lugar y la posición en la lista de espera, y el botón «Ver evento» no cambian.
-- «Inscripción confirmada» es un solo correo para las dos formas de conseguir plaza: al inscribirse sin confirmación y cuando la confirmas en el panel. La vista previa enseña las dos.
+- El saludo, las líneas con el evento, la fecha, el lugar y la posición en la lista de espera, y el botón "Ver evento" no cambian.
+- "Inscripción confirmada" es un solo correo para las dos formas de conseguir plaza: al inscribirse sin confirmación y cuando la confirmas en el panel. La vista previa enseña las dos.
 - La información para los inscritos de cada evento sale encima de tu texto, en los correos a quien participa.
 - El aviso a la organización (el del **Email de notificación**) no se puede cambiar.
 
-La guía «Contenido de los correos» explica cómo se edita, los marcadores y la vista previa.
+La guía "Contenido de los correos" explica cómo se edita, los marcadores y la vista previa.
 
 [[action:filament.admin.configuracion.pages.inscripciones|Abrir los ajustes]]

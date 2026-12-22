@@ -16,17 +16,17 @@ Si al final no puedes ir, cancela tu inscripción cuanto antes: tu plaza puede p
 2. Pulsa **Cancelar inscripción**.
 3. Confirma con **Confirmar**. Con **Cancelar** cierras la ventana sin cambiar nada.
 
-Tu inscripción desaparece del bloque del evento y te llega el correo «Inscripción cancelada: (evento)», si la web envía ese aviso. Funciona igual si estabas confirmado, pendiente o en la lista de espera: en la lista de espera, dejas tu puesto.
+Tu inscripción desaparece del bloque del evento y te llega el correo "Inscripción cancelada: (evento)", si la web envía ese aviso. Funciona igual si estabas confirmado, pendiente o en la lista de espera: en la lista de espera, dejas tu puesto.
 
 > [!IMPORTANT]
-> Cancelar no se puede deshacer, pero puedes volver a inscribirte mientras las inscripciones sigan abiertas; si ya no quedan plazas, entras en la lista de espera. En **Ajustes de la cuenta**, la inscripción queda como **Cancelado** hasta entonces.
+> Cancelar no se puede deshacer, pero puedes volver a inscribirte mientras las inscripciones sigan abiertas. Si ya no quedan plazas, entras en la lista de espera. En **Ajustes de la cuenta**, la inscripción queda como **Cancelado** hasta entonces.
 
 ## Hasta cuándo
 
 - Si el evento tiene fecha límite de cancelación, puedes cancelar hasta esa fecha.
 - En cualquier caso, solo hasta que empieza el evento.
 
-Después, el botón no se puede pulsar y te dice por qué: «Ha pasado la fecha límite de cancelación: ya no puedes cancelar la inscripción», «El evento ya ha comenzado: ya no puedes cancelar la inscripción» o «El evento ya ha terminado». Si no vas a poder ir, avisa a la organización.
+Después, el botón no se puede pulsar y te dice por qué: "Ha pasado la fecha límite de cancelación: ya no puedes cancelar la inscripción", "El evento ya ha comenzado: ya no puedes cancelar la inscripción" o "El evento ya ha terminado". Si no vas a poder ir, avisa a la organización.
 
 ## Qué pasa con tu plaza
 
@@ -35,8 +35,8 @@ Después, el botón no se puede pulsar y te dice por qué: «Ha pasado la fecha 
 
 ## Si algo no sale bien
 
-- **El botón está desactivado y te pide verificar tu email**: «Para cancelar tu inscripción, verifica tu email.». Pulsa **Ver cómo**.
-- **«No puedes cancelar la inscripción: el evento ya ha comenzado»** o **«No se puede cancelar la inscripción»**: el plazo se ha cerrado mientras tenías la página abierta.
-- **«Tu sesión ha caducado. Recarga la página e inténtalo de nuevo.»**: recarga la página y repite.
+- **El botón está desactivado y te pide verificar tu email**: "Para cancelar tu inscripción, verifica tu email.". Pulsa **Ver cómo**.
+- **"No puedes cancelar la inscripción: el evento ya ha comenzado"** o **"No se puede cancelar la inscripción"**: el plazo se ha cerrado mientras tenías la página abierta.
+- **"Tu sesión ha caducado. Recarga la página e inténtalo de nuevo."**: recarga la página y repite.
 
 [[action:profile.show?tab=event-registrations|Ver mis inscripciones]]
