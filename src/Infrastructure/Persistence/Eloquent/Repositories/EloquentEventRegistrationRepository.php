@@ -183,7 +183,6 @@ final readonly class EloquentEventRegistrationRepository implements EventRegistr
             state: $model->state,
             position: $model->position,
             formData: $model->form_data ?? [],
-            formQuestions: $model->form_questions ?? [],
             notes: $model->notes,
             adminNotes: $model->admin_notes,
             confirmedAt: $model->confirmed_at !== null
@@ -198,6 +197,7 @@ final readonly class EloquentEventRegistrationRepository implements EventRegistr
             updatedAt: $model->updated_at !== null
                 ? DateTimeImmutable::createFromMutable($model->updated_at->toDateTime())
                 : null,
+            formQuestions: $model->form_questions ?? [],
         );
     }
 }

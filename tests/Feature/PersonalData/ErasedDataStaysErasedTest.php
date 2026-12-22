@@ -63,7 +63,7 @@ final class ErasedDataStaysErasedTest extends ModuleTestCase
         $this->app->make(EventRegistrationRepositoryInterface::class)->save($stale);
 
         $this->assertErased($registration);
-        $this->assertSame(RegistrationState::Confirmed, $registration->fresh()?->state);
+        $this->assertSame(RegistrationState::Confirmed, $registration->refresh()->state);
     }
 
     public function test_moving_up_the_waiting_list_keeps_it_empty(): void
@@ -76,7 +76,7 @@ final class ErasedDataStaysErasedTest extends ModuleTestCase
         $this->app->make(EventRegistrationRepositoryInterface::class)->save($stale);
 
         $this->assertErased($registration);
-        $this->assertSame(1, $registration->fresh()?->position);
+        $this->assertSame(1, $registration->refresh()->position);
     }
 
     public function test_what_an_operation_writes_is_still_saved(): void
@@ -87,20 +87,20 @@ final class ErasedDataStaysErasedTest extends ModuleTestCase
         $entity->reactivate(RegistrationState::Pending, ['diet' => 'Sin gluten'], 'Nueva nota', ['diet' => ['label' => 'Alergias', 'type' => 'text']]);
         $this->app->make(EventRegistrationRepositoryInterface::class)->save($entity);
 
-        $row = $registration->fresh();
-        $this->assertSame(['diet' => 'Sin gluten'], $row?->form_data);
-        $this->assertSame(['diet' => ['label' => 'Alergias', 'type' => 'text']], $row?->form_questions);
-        $this->assertSame('Nueva nota', $row?->notes);
+        $row = $registration->refresh();
+        $this->assertSame(['diet' => 'Sin gluten'], $row->form_data);
+        $this->assertSame(['diet' => ['label' => 'Alergias', 'type' => 'text']], $row->form_questions);
+        $this->assertSame('Nueva nota', $row->notes);
         // Signing up again never touches what the organisers wrote
-        $this->assertSame('Debe una cuota', $row?->admin_notes);
+        $this->assertSame('Debe una cuota', $row->admin_notes);
 
         $entity = $this->read($registration);
         $entity->updateAdminNotes('Pagada');
         $entity->updateNotes(null);
         $this->app->make(EventRegistrationRepositoryInterface::class)->save($entity);
 
-        $this->assertSame('Pagada', $registration->fresh()?->admin_notes);
-        $this->assertNull($registration->fresh()?->notes);
+        $this->assertSame('Pagada', $registration->refresh()->admin_notes);
+        $this->assertNull($registration->refresh()->notes);
     }
 
     public function test_a_configuration_read_before_the_erasure_does_not_bring_the_address_back(): void
@@ -142,9 +142,9 @@ final class ErasedDataStaysErasedTest extends ModuleTestCase
             ->callMountedTableAction()
             ->assertHasNoErrors();
 
-        $row = $registration->fresh();
-        $this->assertSame(RegistrationState::Confirmed, $row?->state);
-        $this->assertNull($row?->admin_notes);
+        $row = $registration->refresh();
+        $this->assertSame(RegistrationState::Confirmed, $row->state);
+        $this->assertNull($row->admin_notes);
     }
 
     public function test_the_edit_dialog_saves_the_notes_of_an_account(): void
@@ -155,7 +155,7 @@ final class ErasedDataStaysErasedTest extends ModuleTestCase
             ->callTableAction('edit', $registration, ['admin_notes' => 'Pagada'])
             ->assertHasNoErrors();
 
-        $this->assertSame('Pagada', $registration->fresh()?->admin_notes);
+        $this->assertSame('Pagada', $registration->refresh()->admin_notes);
     }
 
     public function test_saving_the_dialog_decides_again_whether_the_account_takes_notes(): void
@@ -170,7 +170,7 @@ final class ErasedDataStaysErasedTest extends ModuleTestCase
 
         $this->assertFalse($editor->takesNotes($registration));
         $this->assertErased($registration);
-        $this->assertSame(RegistrationState::Confirmed, $registration->fresh()?->state);
+        $this->assertSame(RegistrationState::Confirmed, $registration->refresh()->state);
     }
 
     public function test_the_config_tab_opened_before_the_erasure_does_not_bring_the_address_back(): void
@@ -230,11 +230,11 @@ final class ErasedDataStaysErasedTest extends ModuleTestCase
 
     private function assertErased(EventRegistrationModel $registration): void
     {
-        $row = $registration->fresh();
-        $this->assertNull($row?->form_data);
-        $this->assertNull($row?->form_questions);
-        $this->assertNull($row?->notes);
-        $this->assertNull($row?->admin_notes);
+        $row = $registration->refresh();
+        $this->assertNull($row->form_data);
+        $this->assertNull($row->form_questions);
+        $this->assertNull($row->notes);
+        $this->assertNull($row->admin_notes);
     }
 
     private function configWithAddress(string $email): void
@@ -251,11 +251,17 @@ final class ErasedDataStaysErasedTest extends ModuleTestCase
         DB::transaction(fn () => $this->app->make(NotificationAddressesPersonalDataSource::class)->eraseFor(PersonalDataSubject::forEmail($email)));
     }
 
+    /**
+     * @return Testable<RegistrationsRelationManager>
+     */
     private function registrationsTab(): Testable
     {
         return Livewire::test(RegistrationsRelationManager::class, ['ownerRecord' => $this->event, 'pageClass' => EditEvent::class]);
     }
 
+    /**
+     * @return Testable<RegistrationConfigRelationManager>
+     */
     private function configTab(): Testable
     {
         return Livewire::test(RegistrationConfigRelationManager::class, ['ownerRecord' => $this->event, 'pageClass' => EditEvent::class]);

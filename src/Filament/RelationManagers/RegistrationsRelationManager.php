@@ -101,17 +101,17 @@ final class RegistrationsRelationManager extends RelationManager
                     ->required(),
                 Textarea::make('admin_notes')
                     ->label(__('event-registrations::messages.fields.admin_notes'))
-                    ->helperText(fn (?EventRegistrationModel $record): string => __(self::takesNotes($record)
+                    ->helperText(fn (?EventRegistrationModel $record): string => __($this->takesNotes($record)
                         ? 'event-registrations::messages.fields.admin_notes_help'
                         : 'event-registrations::messages.fields.admin_notes_anonymized'))
-                    ->disabled(fn (?EventRegistrationModel $record): bool => ! self::takesNotes($record))
+                    ->disabled(fn (?EventRegistrationModel $record): bool => ! $this->takesNotes($record))
                     ->rows(3),
             ]);
     }
 
-    private static function takesNotes(?EventRegistrationModel $record): bool
+    private function takesNotes(?EventRegistrationModel $record): bool
     {
-        return $record === null || app(RegistrationEditor::class)->takesNotes($record);
+        return ! $record instanceof EventRegistrationModel || app(RegistrationEditor::class)->takesNotes($record);
     }
 
     /**

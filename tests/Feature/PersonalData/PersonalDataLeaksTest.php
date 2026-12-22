@@ -10,6 +10,7 @@ use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Illuminate\Contracts\Notifications\Dispatcher;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Mail\Events\MessageSent;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
@@ -87,7 +88,7 @@ final class PersonalDataLeaksTest extends ModuleTestCase
         });
 
         for ($i = 0; $i < 20 && DB::table('jobs')->exists(); $i++) {
-            $this->artisan('queue:work', ['--once' => true])->run();
+            Artisan::call('queue:work', ['--once' => true]);
         }
 
         $this->assertFalse(DB::table('jobs')->exists());

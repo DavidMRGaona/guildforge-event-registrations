@@ -200,14 +200,14 @@ final class RegistrationsPersonalDataSourceTest extends PersonalDataSourceTestCa
         $erasure = DB::transaction(fn () => $this->personalDataSource()->eraseFor(PersonalDataSubject::forAccount($user->id)));
 
         $this->assertSame(PersonalDataErasureOutcome::Anonymized, $erasure->outcome);
-        $row = $registration->fresh();
-        $this->assertNull($row?->form_data);
-        $this->assertNull($row?->form_questions);
-        $this->assertNull($row?->notes);
-        $this->assertNull($row?->admin_notes);
-        $this->assertSame(RegistrationState::WaitingList, $row?->state);
-        $this->assertSame(2, $row?->position);
-        $this->assertSame($user->id, $row?->user_id);
+        $row = $registration->refresh();
+        $this->assertNull($row->form_data);
+        $this->assertNull($row->form_questions);
+        $this->assertNull($row->notes);
+        $this->assertNull($row->admin_notes);
+        $this->assertSame(RegistrationState::WaitingList, $row->state);
+        $this->assertSame(2, $row->position);
+        $this->assertSame($user->id, $row->user_id);
         $this->assertSame([], $this->exportOf($user)->data['registrations'][0]['answers']);
     }
 
