@@ -74,7 +74,7 @@ La acción **Exportar** de la pestaña **Inscripciones** descarga `inscripciones
 | Fecha límite de cancelación | Hasta cuándo puede cancelar el usuario; no puede ser posterior al inicio del evento, y sin fecha se puede cancelar hasta el inicio |
 | Requiere confirmación manual | Las inscripciones quedan pendientes hasta que se confirman |
 | Solo socios | Solo pueden inscribirse los socios (rol de socio del core) |
-| Email de notificación | Recibe un aviso con cada inscripción nueva |
+| Email de notificación | Recibe un aviso con cada inscripción nueva. Se vacía al borrar los datos de esa dirección (ver [Datos personales](#datos-personales-core--3117)) |
 | Información para los inscritos | Texto con enlaces de hasta 1000 caracteres (columna `confirmation_message`); ver [Información para los inscritos](#información-para-los-inscritos) |
 
 ### Quién es socio
@@ -146,6 +146,20 @@ Cada evento tiene un texto «Información para los inscritos» (generaliza el an
 Cada email a una cuenta (todos menos «Nueva inscripción») deja además un aviso en la campana de la web, con un enlace a `/eventos/<slug>`. Las categorías `event-registrations.registrations` (obligatoria) y `event-registrations.reminders` declaran `site: true`, así que Ajustes de la cuenta muestra «En la web» junto a «Por correo». El aviso se vuelve a comprobar al entregarlo: si el evento ya no está publicado, no se guarda. El asunto es el evento (`event-registrations.event`): silenciarlo en Ajustes de la cuenta o en el pie de un correo calla también sus avisos, y al borrar el evento se olvidan los avisos y los silencios (`MailSubjectMuteServiceInterface::forgetSubject()`).
 
 **A quien gestiona** (#114): cada inscripción nueva (`UserRegisteredToEvent`, listener `NotifyRegistrationManagers`) deja un aviso solo en la web (`NewRegistrationToManageNotification`, categoría opcional `event-registrations.management`, `mail: false`) a quien tiene a la vez `admin.access`, `events.update`, `registrations.view_any` y `registrations.update` (`PermissionHolderFinder::usersWhoCan()`), es decir, a quien puede abrir la pestaña **Inscripciones** del evento a la que enlaza. La categoría solo la ve en Ajustes de la cuenta quien cumple lo mismo, y se vuelve a comprobar al entregar el aviso (también que el evento siga existiendo). Las inscripciones de un evento sin leer se agrupan (`event-registrations.signups:<id>`, «Ana y 4 más se inscribieron en «…»»), con quien se inscribe como `actorId`: nunca se avisa de la propia inscripción. Tampoco de eventos ya terminados. El correo «Nueva inscripción» al email del evento no cambia.
+
+### Datos personales (core ≥ 3.117)
+
+El módulo implementa el contrato de datos personales del core (core#1055) con dos fuentes:
+
+| Fuente | De quién | Qué entrega | Al borrar |
+|---|---|---|---|
+| `event-registrations.registrations` | Cuentas (siempre hay cuenta: no hay invitados ni plazo que aplicar) | Evento, estado, posición, fechas, respuestas del formulario con sus preguntas, notas y notas del administrador | Vacía respuestas, preguntas, notas y notas del administrador. Estado, plaza y posición no cambian y el id de la cuenta se queda |
+| `event-registrations.notification-addresses` | La dirección, sin distinguir mayúsculas ni espacios: una cuenta solo por su email verificado | En qué eventos es el «Email de notificación» | Vacía el campo |
+
+- **Preguntas**: cada inscripción guarda en `form_questions` la etiqueta y el tipo de cada pregunta tal como se leían. Las anteriores a esa columna usan las preguntas actuales del evento, y una que ya no está sale como «Pregunta que ya no está en el formulario». Los nombres de los campos no salen nunca.
+- **Lo borrado no vuelve**: guardar una inscripción o una configuración leída antes de un borrado solo escribe lo que esa operación cambia (`hasNewAnswers()`, `hasNewNotes()`, `hasNewAdminNotes()`, `hasNewNotificationEmail()`). El diálogo de edición del panel no admite notas sobre una cuenta anonimizada (`RegistrationEditor`, bajo el mismo bloqueo de fila que el borrado) y la pestaña **Configuración** solo guarda el email si quien la usa lo cambia.
+- **Cola**: las notificaciones que llevan una inscripción, un nombre o una dirección implementan `ShouldBeEncrypted`.
+- **Fuera del contrato**: «Información para los inscritos» y las preguntas del formulario son contenido del evento y no se borran con los datos de una persona. El nombre de alguien escrito en la inscripción de otra persona no se busca.
 
 ### Widget del dashboard
 
@@ -301,7 +315,7 @@ src/modules/event-registrations/
 │   ├── Domain/             # Entidades, enums, eventos, excepciones, repositorios, reloj (Clock)
 │   ├── Filament/           # Relation managers, páginas y widget del dashboard
 │   ├── Http/               # Controlador y form requests
-│   ├── Infrastructure/     # Persistencia Eloquent, servicios y perfil público (Profiles/)
+│   ├── Infrastructure/     # Persistencia Eloquent, servicios, perfil público (Profiles/) y datos personales (PersonalData/)
 │   ├── Listeners/          # Emails y promoción de la lista de espera
 │   ├── Notifications/      # Emails
 │   └── Policies/           # Autorización

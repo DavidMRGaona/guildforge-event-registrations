@@ -130,7 +130,7 @@ return [
         'notification_email' => 'Notification email',
         'notification_email_help' => 'Receives an email each time someone registers, with their name, their email and the registration status. The email does not link to the panel.',
         'confirmation_message' => 'Information for participants',
-        'confirmation_message_help' => 'What to bring, how to get in, whom to contact… It goes in the mails to whoever registers (received, confirmed, waiting list, spot available and reminder) and on the event page, only for whoever is registered (confirmed or on the waiting list) and its organisers. Text with links, up to :max characters. Whoever proposed the event may also change it from the event page.',
+        'confirmation_message_help' => 'What to bring, how to get in, whom to contact… It goes in the mails to whoever registers (received, confirmed, waiting list, spot available and reminder) and on the event page, only for whoever is registered (confirmed or on the waiting list) and its organisers. Text with links, up to :max characters. Whoever proposed the event may also change it from the event page. It is not erased with a person\'s data.',
         'save' => 'Save configuration',
         'saved' => 'Configuration saved',
         'create' => 'Configure registrations',
