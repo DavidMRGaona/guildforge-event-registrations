@@ -35,4 +35,10 @@ return [
         'yes' => 'Sí',
         'no' => 'No',
     ],
+    'notification_addresses' => [
+        'label' => 'Avisos de inscripción por correo',
+        'category' => 'Tu dirección en el "Email de notificación" de un evento',
+        'purpose' => 'Avisar de cada inscripción en el evento',
+        'field' => 'Email de notificación',
+    ],
 ];

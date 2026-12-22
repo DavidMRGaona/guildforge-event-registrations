@@ -35,4 +35,10 @@ return [
         'yes' => 'Yes',
         'no' => 'No',
     ],
+    'notification_addresses' => [
+        'label' => 'Registration notices by email',
+        'category' => 'Your address as the "Notification email" of an event',
+        'purpose' => 'Telling of each registration in the event',
+        'field' => 'Notification email',
+    ],
 ];

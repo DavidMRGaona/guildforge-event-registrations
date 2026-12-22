@@ -64,6 +64,7 @@ use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Models\EventR
 use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Models\EventRegistrationModel;
 use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Repositories\EloquentEventRegistrationConfigRepository;
 use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Repositories\EloquentEventRegistrationRepository;
+use Modules\EventRegistrations\Infrastructure\PersonalData\NotificationAddressesPersonalDataSource;
 use Modules\EventRegistrations\Infrastructure\PersonalData\RegistrationsPersonalDataSource;
 use Modules\EventRegistrations\Infrastructure\Profiles\AttendedEventsProfileStat;
 use Modules\EventRegistrations\Infrastructure\Profiles\PastEventsProfileSection;
@@ -506,7 +507,7 @@ final class EventRegistrationsServiceProvider extends ModuleServiceProvider
      */
     public function registerPersonalDataSources(): array
     {
-        return [RegistrationsPersonalDataSource::class];
+        return [RegistrationsPersonalDataSource::class, NotificationAddressesPersonalDataSource::class];
     }
 
     /**
