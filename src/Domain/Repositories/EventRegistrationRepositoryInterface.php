@@ -99,6 +99,31 @@ interface EventRegistrationRepositoryInterface
     public function updateWaitingListPosition(EventRegistrationId $id, int $position): void;
 
     /**
+     * The confirmed spot this registration had is free, and nobody has been given it yet.
+     */
+    public function markSpotToHandOut(EventRegistrationId $id): void;
+
+    /**
+     * The registrations of an event whose freed spot is still to be handed out.
+     *
+     * @return list<string>
+     */
+    public function spotsToHandOut(string $eventId): array;
+
+    /**
+     * @param  list<string>  $registrationIds
+     */
+    public function markSpotsHandedOut(array $registrationIds): void;
+
+    /**
+     * The events still to come where a registration this account cancelled leaves something to do:
+     * a spot to hand out, or a gap in the waiting list.
+     *
+     * @return list<string>
+     */
+    public function eventsLeftUnsettledBy(string $userId, DateTimeImmutable $now): array;
+
+    /**
      * Get all registrations in the waiting list ordered by position.
      *
      * @return array<EventRegistration>

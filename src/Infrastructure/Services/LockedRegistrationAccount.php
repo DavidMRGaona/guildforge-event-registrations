@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Modules\EventRegistrations\Infrastructure\Services;
 
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
-use DateTimeImmutable;
 use Modules\EventRegistrations\Application\Services\RegistrationAccountInterface;
 use Modules\EventRegistrations\Domain\Exceptions\AccountUnavailableException;
 
@@ -18,33 +17,19 @@ final readonly class LockedRegistrationAccount implements RegistrationAccountInt
 {
     public function hold(string $userId): void
     {
-        $account = $this->locked($userId);
-
-        if (! $account instanceof UserModel || $this->goneSince($account) instanceof DateTimeImmutable) {
+        if ($this->holdGone($userId)) {
             throw AccountUnavailableException::cannotRegister($userId);
         }
     }
 
-    public function holdGone(string $userId): ?DateTimeImmutable
+    public function holdGone(string $userId): bool
     {
-        $account = $this->locked($userId);
-
-        return $account instanceof UserModel ? $this->goneSince($account) : null;
-    }
-
-    private function locked(string $userId): ?UserModel
-    {
-        return UserModel::query()
+        $account = UserModel::query()
             ->withTrashed()
             ->whereKey($userId)
             ->lock('for no key update')
             ->first(['id', 'anonymized_at', 'deleted_at']);
-    }
 
-    private function goneSince(UserModel $account): ?DateTimeImmutable
-    {
-        $moments = array_filter([$account->deleted_at, $account->anonymized_at]);
-
-        return $moments === [] ? null : max($moments)->toDateTimeImmutable();
+        return $account === null || $account->anonymized_at !== null || $account->deleted_at !== null;
     }
 }

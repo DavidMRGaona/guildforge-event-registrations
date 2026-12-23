@@ -12,13 +12,18 @@ use Illuminate\Events\CallQueuedListener;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Modules\EventRegistrations\Application\Services\EventRegistrationServiceInterface;
+use Modules\EventRegistrations\Application\Services\PublishedEventCheckerInterface;
 use Modules\EventRegistrations\Application\Services\WaitingListServiceInterface;
 use Modules\EventRegistrations\Domain\Enums\RegistrationState;
+use Modules\EventRegistrations\Domain\Repositories\EventRegistrationRepositoryInterface;
 use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Models\EventRegistrationConfigModel;
 use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Models\EventRegistrationModel;
+use Modules\EventRegistrations\Infrastructure\Services\RegistrationEditor;
+use Modules\EventRegistrations\Jobs\HandOutFreedSpots;
 use Modules\EventRegistrations\Listeners\ReleaseSpotsOfGoneAccount;
 use Modules\EventRegistrations\Notifications\WaitingListPromotedNotification;
 use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
 use Tests\Support\Modules\ModuleTestCase;
 
 /**
@@ -175,11 +180,99 @@ final class GoneAccountsTest extends ModuleTestCase
         $next = $this->registration(RegistrationState::WaitingList, 1);
         // The first run released the spot and failed before anybody was moved up
         $this->leaveSilently($gone);
-        $gone->update(['state' => RegistrationState::Cancelled, 'cancelled_at' => now()]);
+        $gone->update(['state' => RegistrationState::Cancelled, 'cancelled_at' => now(), 'spot_to_hand_out' => true]);
 
         $this->releaseAgain($gone);
 
         $this->assertState(RegistrationState::Confirmed, $next);
+        $this->assertFalse($gone->refresh()->spot_to_hand_out);
+    }
+
+    public function test_each_event_hands_out_its_spots_in_a_job_of_its_own(): void
+    {
+        Queue::fake([HandOutFreedSpots::class]);
+        $gone = $this->registration(RegistrationState::Confirmed);
+        $events = [$this->event->id, $this->eventStarting('+2 weeks')->id];
+        EventRegistrationModel::query()->create(['event_id' => $events[1], 'user_id' => $gone->user_id, 'state' => RegistrationState::Confirmed]);
+
+        $this->leave($gone, 'deactivate');
+
+        $this->assertEqualsCanonicalizing($events, Queue::pushed(HandOutFreedSpots::class)->pluck('eventId')->all());
+        $job = new HandOutFreedSpots($this->event->id);
+        $this->assertSame([3, [30, 120]], [$job->tries, $job->backoff]);
+        $listener = $this->app->make(ReleaseSpotsOfGoneAccount::class);
+        $this->assertSame([3, [30, 120]], [$listener->tries(), $listener->backoff()]);
+    }
+
+    public function test_a_spot_that_could_not_be_handed_out_waits_for_the_retry(): void
+    {
+        Queue::fake([HandOutFreedSpots::class]);
+        $gone = $this->registration(RegistrationState::Confirmed);
+        $next = $this->registration(RegistrationState::WaitingList, 1);
+        $this->leave($gone, 'deactivate');
+        $job = new HandOutFreedSpots($this->event->id);
+        $broken = $this->createStub(WaitingListServiceInterface::class);
+        $broken->method('fillFreeSpots')->willThrowException(new RuntimeException('The database went away'));
+
+        try {
+            $job->handle($this->app->make(EventRegistrationRepositoryInterface::class), $broken, $this->app->make(PublishedEventCheckerInterface::class));
+            $this->fail('The job should have failed');
+        } catch (RuntimeException) {
+            $this->assertTrue($gone->refresh()->spot_to_hand_out);
+        }
+
+        // Even if the person came back meanwhile: the spot is no longer theirs
+        $this->account($gone)->restore();
+        $this->app->call($job->handle(...));
+
+        $this->assertState(RegistrationState::Confirmed, $next);
+        $this->assertFalse($gone->refresh()->spot_to_hand_out);
+    }
+
+    public function test_a_spot_given_from_the_edit_dialog_counts_as_one(): void
+    {
+        $gone = $this->registration(RegistrationState::WaitingList, 1);
+        $next = $this->registration(RegistrationState::WaitingList, 2);
+        // The dialog changes the state alone: no confirmation date, and the old place stays
+        $this->app->make(RegistrationEditor::class)->save($gone, ['state' => RegistrationState::Confirmed]);
+
+        $this->leave($gone, 'deactivate');
+
+        $this->assertState(RegistrationState::Confirmed, $next);
+    }
+
+    public function test_an_unpublished_event_frees_the_spot_and_gives_it_to_nobody_until_it_is_published_again(): void
+    {
+        $gone = $this->registration(RegistrationState::Confirmed);
+        $waitingToo = $this->registration(RegistrationState::WaitingList, 1);
+        $next = $this->registration(RegistrationState::WaitingList, 2);
+        $this->event->update(['is_published' => false]);
+
+        $this->leave($gone, 'deactivate');
+        $this->leave($waitingToo, 'deactivate');
+
+        $this->assertState(RegistrationState::Cancelled, $gone);
+        $this->assertState(RegistrationState::WaitingList, $next);
+        $this->assertSame(1, $next->refresh()->position);
+        Notification::assertNothingSent();
+
+        $this->event->update(['is_published' => true]);
+
+        $this->assertState(RegistrationState::Confirmed, $next);
+        Notification::assertSentToTimes($this->account($next), WaitingListPromotedNotification::class, 1);
+        $this->assertFalse($gone->refresh()->spot_to_hand_out);
+    }
+
+    public function test_publishing_asks_for_nothing_when_no_spot_is_waiting(): void
+    {
+        $this->event->update(['is_published' => false]);
+        // Put there by the staff, who left the spot free on purpose
+        $this->registration(RegistrationState::WaitingList, 1);
+        Queue::fake();
+
+        $this->event->update(['is_published' => true]);
+
+        Queue::assertNotPushed(HandOutFreedSpots::class);
     }
 
     /**
@@ -195,13 +288,18 @@ final class GoneAccountsTest extends ModuleTestCase
     {
         $gone = $this->registration($state, $position);
         // Put there by the staff, who left the spot free on purpose
-        $moved = $this->registration(RegistrationState::WaitingList, 2);
+        $moved = $this->registration(RegistrationState::WaitingList, ($position ?? 0) + 1);
 
         $this->leave($gone, 'deactivate');
 
         $this->assertState(RegistrationState::Cancelled, $gone);
         $this->assertState(RegistrationState::WaitingList, $moved);
         $this->assertSame(1, $moved->refresh()->position);
+
+        // Nor does a second run take it for one that had a spot
+        $this->releaseAgain($gone);
+
+        $this->assertState(RegistrationState::WaitingList, $moved);
     }
 
     public function test_an_event_left_before_is_not_touched(): void

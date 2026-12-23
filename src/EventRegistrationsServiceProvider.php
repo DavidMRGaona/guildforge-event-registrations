@@ -83,6 +83,7 @@ use Modules\EventRegistrations\Infrastructure\Services\SystemClock;
 use Modules\EventRegistrations\Infrastructure\Services\WaitingListService;
 use Modules\EventRegistrations\Infrastructure\Surveys\EventSurveySubjectSource;
 use Modules\EventRegistrations\Listeners\AnnounceDeletedEventCancellation;
+use Modules\EventRegistrations\Listeners\HandOutFreedSpotsOnPublication;
 use Modules\EventRegistrations\Listeners\NotifyRegistrationManagers;
 use Modules\EventRegistrations\Listeners\PromoteFromWaitingListOnCancellation;
 use Modules\EventRegistrations\Listeners\ReleaseSpotsOfGoneAccount;
@@ -345,6 +346,7 @@ final class EventRegistrationsServiceProvider extends ModuleServiceProvider
             [UserDeactivated::class, UserAnonymized::class],
             ReleaseSpotsOfGoneAccount::class
         );
+        EventModel::saved(fn (EventModel $event) => $this->app->make(HandOutFreedSpotsOnPublication::class)->handle($event));
 
         // Events are core records: a deletion before the end cancels them as survey subjects
         EventModel::deleted(fn (EventModel $event) => $this->app->make(AnnounceDeletedEventCancellation::class)->handle($event));

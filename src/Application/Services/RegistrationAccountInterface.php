@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Modules\EventRegistrations\Application\Services;
 
-use DateTimeImmutable;
 use Modules\EventRegistrations\Domain\Exceptions\AccountUnavailableException;
 
 interface RegistrationAccountInterface
@@ -18,8 +17,8 @@ interface RegistrationAccountInterface
     public function hold(string $userId): void;
 
     /**
-     * Holds the account like hold(), and says since when it has been deactivated or anonymized (the
-     * last of the two). Null while it is active, or once it is deleted for good.
+     * Holds the account like hold(), and says whether it is gone: deactivated, anonymized or
+     * deleted for good.
      */
-    public function holdGone(string $userId): ?DateTimeImmutable;
+    public function holdGone(string $userId): bool;
 }

@@ -6,6 +6,7 @@ namespace Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Reposit
 
 use App\Application\Services\TimezoneServiceInterface;
 use DateTimeImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Modules\EventRegistrations\Domain\Entities\EventRegistration;
 use Modules\EventRegistrations\Domain\Enums\RegistrationState;
@@ -176,10 +177,7 @@ final readonly class EloquentEventRegistrationRepository implements EventRegistr
      */
     public function lockUpcomingByUser(string $userId, DateTimeImmutable $now): array
     {
-        return array_values(EventRegistrationModel::query()
-            ->where('user_id', $userId)
-            // The table itself: the model hides the events of a proposal taken back
-            ->whereIn('event_id', DB::table('events')->select('id')->where('start_date', '>', $this->timezone->toStorage($now)))
+        return array_values($this->upcomingByUser($userId, $now)
             ->orderBy('id')
             ->lockForUpdate()
             ->get()
@@ -193,6 +191,61 @@ final readonly class EloquentEventRegistrationRepository implements EventRegistr
             ->whereKey($id->value)
             ->where('state', RegistrationState::WaitingList->value)
             ->update(['position' => $position]);
+    }
+
+    public function markSpotToHandOut(EventRegistrationId $id): void
+    {
+        EventRegistrationModel::query()->whereKey($id->value)->update(['spot_to_hand_out' => true]);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function spotsToHandOut(string $eventId): array
+    {
+        return array_values(EventRegistrationModel::query()
+            ->where('event_id', $eventId)
+            ->where('spot_to_hand_out', true)
+            ->pluck('id')
+            ->map(static fn (mixed $id): string => (string) $id)
+            ->all());
+    }
+
+    /**
+     * @param  list<string>  $registrationIds
+     */
+    public function markSpotsHandedOut(array $registrationIds): void
+    {
+        EventRegistrationModel::query()->whereKey($registrationIds)->update(['spot_to_hand_out' => false]);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function eventsLeftUnsettledBy(string $userId, DateTimeImmutable $now): array
+    {
+        return array_values($this->upcomingByUser($userId, $now)
+            ->where(fn (Builder $query) => $query
+                ->where('spot_to_hand_out', true)
+                // It keeps the place it had in the waiting list
+                ->orWhere(fn (Builder $query) => $query
+                    ->where('state', RegistrationState::Cancelled->value)
+                    ->whereNotNull('position')))
+            ->orderBy('event_id')
+            ->pluck('event_id')
+            ->map(static fn (mixed $id): string => (string) $id)
+            ->all());
+    }
+
+    /**
+     * @return Builder<EventRegistrationModel>
+     */
+    private function upcomingByUser(string $userId, DateTimeImmutable $now): Builder
+    {
+        return EventRegistrationModel::query()
+            ->where('user_id', $userId)
+            // The table itself: the model hides the events of a proposal taken back
+            ->whereIn('event_id', DB::table('events')->select('id')->where('start_date', '>', $this->timezone->toStorage($now)));
     }
 
     /**

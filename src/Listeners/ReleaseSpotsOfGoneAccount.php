@@ -17,4 +17,17 @@ final readonly class ReleaseSpotsOfGoneAccount implements ShouldQueueAfterCommit
     {
         $this->registrations->release($event->userId);
     }
+
+    public function tries(): int
+    {
+        return 3;
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function backoff(): array
+    {
+        return [30, 120];
+    }
 }
