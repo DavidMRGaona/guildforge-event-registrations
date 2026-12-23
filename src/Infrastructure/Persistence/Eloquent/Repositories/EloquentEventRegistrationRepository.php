@@ -160,9 +160,22 @@ final readonly class EloquentEventRegistrationRepository implements EventRegistr
             ->where('state', RegistrationState::WaitingList->value)
             ->whereKeyNot($excludeRegistrationIds)
             ->orderBy('position')
+            // Two could share a place before event-registrations#174: whoever signed up first goes first
+            ->orderBy('created_at')
+            ->orderBy('id')
             ->first();
 
         return $model !== null ? $this->toEntity($model) : null;
+    }
+
+    /**
+     * @param  list<string>  $eventIds
+     */
+    public function lockEvents(array $eventIds): void
+    {
+        // The table itself: the model hides the events of a proposal taken back. `FOR NO KEY
+        // UPDATE`, so a row that names the event can still be inserted. SQLite has no row locks
+        DB::table('events')->whereIn('id', $eventIds)->orderBy('id')->lock('for no key update')->pluck('id');
     }
 
     public function lock(EventRegistrationId $id): ?EventRegistration
@@ -257,6 +270,8 @@ final readonly class EloquentEventRegistrationRepository implements EventRegistr
             ->where('event_id', $eventId)
             ->where('state', RegistrationState::WaitingList->value)
             ->orderBy('position')
+            ->orderBy('created_at')
+            ->orderBy('id')
             ->get()
             ->map(fn (EventRegistrationModel $model) => $this->toEntity($model))
             ->all();

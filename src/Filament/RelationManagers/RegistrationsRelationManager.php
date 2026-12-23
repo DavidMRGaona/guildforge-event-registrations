@@ -30,7 +30,6 @@ use Modules\EventRegistrations\Application\Services\EventRegistrationServiceInte
 use Modules\EventRegistrations\Application\Services\WaitingListServiceInterface;
 use Modules\EventRegistrations\Domain\Enums\RegistrationState;
 use Modules\EventRegistrations\Domain\Exceptions\EventFullException;
-use Modules\EventRegistrations\Domain\Repositories\EventRegistrationRepositoryInterface;
 use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Models\EventRegistrationConfigModel;
 use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Models\EventRegistrationModel;
 use Modules\EventRegistrations\Infrastructure\Services\RegistrationEditor;
@@ -440,22 +439,13 @@ final class RegistrationsRelationManager extends RelationManager
 
     /**
      * Fill the spots an Eloquent panel action may have freed (edit, delete, bulk delete).
-     * A record just edited INTO the waiting list stays on it, at the end of the line,
-     * and is never the one promoted.
+     * A record just edited INTO the waiting list stays on it, at the end of the line
+     * (RegistrationEditor), and is never the one promoted.
      */
     private function fillFreeSpotsAfterChange(string $eventId, ?EventRegistrationModel $record = null): void
     {
-        $excludeId = null;
+        $justMoved = $record instanceof EventRegistrationModel && $record->exists && $record->wasChanged('state') && $record->state === RegistrationState::WaitingList;
 
-        // Only a change INTO the waiting list goes to the end of the line; any other edit of a
-        // waiting row (e.g. its notes) leaves it in its place in the queue
-        if ($record instanceof EventRegistrationModel && $record->exists && $record->wasChanged('state') && $record->state === RegistrationState::WaitingList) {
-            $record->position = resolve(EventRegistrationRepositoryInterface::class)->getNextWaitingListPosition($eventId);
-            $record->save();
-
-            $excludeId = (string) $record->id;
-        }
-
-        resolve(WaitingListServiceInterface::class)->fillFreeSpots($eventId, $excludeId);
+        resolve(WaitingListServiceInterface::class)->fillFreeSpots($eventId, $justMoved ? (string) $record->id : null);
     }
 }

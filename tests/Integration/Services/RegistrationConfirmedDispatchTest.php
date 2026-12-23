@@ -71,6 +71,7 @@ final class RegistrationConfirmedDispatchTest extends TestCase
         );
 
         $this->registrationRepository->method('findOrFail')->willReturn($registration);
+        $this->registrationRepository->method('lock')->willReturn($registration);
         // Without a participant limit: the capacity check never stops it
         $this->configRepository->method('findByEventOrDefault')->willReturn(new EventRegistrationConfig(eventId: 'event-1'));
 

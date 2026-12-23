@@ -8,10 +8,7 @@ use App\Application\Services\UserServiceInterface;
 use App\Domain\Events\UserAnonymized;
 use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
-use Closure;
-use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Modules\EventRegistrations\Application\DTOs\RegisterToEventDTO;
@@ -23,6 +20,7 @@ use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Models\EventR
 use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Models\EventRegistrationModel;
 use Modules\EventRegistrations\Infrastructure\Services\GoneAccountRegistrations;
 use Modules\EventRegistrations\Infrastructure\Services\RegistrationEditor;
+use Modules\EventRegistrations\Tests\Support\TwoConnections;
 use PHPUnit\Framework\Attributes\RequiresEnvironmentVariable;
 use Tests\Support\Modules\ModuleTestCase;
 
@@ -30,9 +28,6 @@ use Tests\Support\Modules\ModuleTestCase;
  * An anonymization still running when something else writes, on two real connections (PostgreSQL
  * only: SQLite has no row locks). The other one must wait for it before reading anything, and once
  * it commits, find the account gone.
- *
- * The rows are committed, so the second connection sees them: the database is migrated again for
- * whatever test comes next.
  */
 // Skipped before anything boots: with no wrapping transaction, booting on SQLite would leave the
 // in-memory database marked as migrated for the next test classes
@@ -40,17 +35,11 @@ use Tests\Support\Modules\ModuleTestCase;
 final class ErasureRaceTest extends ModuleTestCase
 {
     use RefreshDatabase;
-
-    private const string SECOND = 'event_registrations_race';
-
-    /** @var list<string> */
-    protected array $connectionsToTransact = [];
+    use TwoConnections;
 
     protected ?string $moduleName = 'event-registrations';
 
     protected bool $autoEnableModule = true;
-
-    private string $first;
 
     private EventModel $event;
 
@@ -60,29 +49,12 @@ final class ErasureRaceTest extends ModuleTestCase
     {
         parent::setUp();
 
-        $this->first = (string) config('database.default');
-        config(['database.connections.'.self::SECOND => config('database.connections.'.$this->first)]);
-
         $this->event = EventModel::factory()->published()->create([
             'start_date' => now()->addWeek(),
             'end_date' => now()->addWeek()->addHours(4),
         ]);
         EventRegistrationConfigModel::query()->create(['event_id' => $this->event->id, 'registration_enabled' => true, 'max_participants' => 1]);
         $this->user = UserModel::factory()->create();
-    }
-
-    protected function tearDown(): void
-    {
-        DB::setDefaultConnection($this->first);
-
-        while (DB::transactionLevel() > 0) {
-            DB::rollBack();
-        }
-
-        DB::purge(self::SECOND);
-        RefreshDatabaseState::$migrated = false;
-
-        parent::tearDown();
     }
 
     public function test_the_edit_dialog_waits_for_the_erasure_before_reading_the_account(): void
@@ -172,41 +144,5 @@ final class ErasureRaceTest extends ModuleTestCase
     {
         DB::beginTransaction();
         $this->app->make(UserServiceInterface::class)->anonymize($this->user->id);
-    }
-
-    /**
-     * The attempt gives up after a short timeout, which proves it waited, and it gave up on the
-     * query that takes the lock, so nothing was read before holding it.
-     *
-     * @param  Closure(): mixed  $attempt
-     */
-    private function assertWaitsFor(string $lock, Closure $attempt): void
-    {
-        try {
-            $this->onSecond($attempt);
-            $this->fail('It did not wait for the erasure');
-        } catch (QueryException $exception) {
-            $this->assertSame('55P03', $exception->getCode(), 'Expected a lock timeout');
-            $this->assertStringContainsString($lock, $exception->getSql());
-        }
-    }
-
-    /**
-     * @template TResult
-     *
-     * @param  Closure(): TResult  $work
-     * @return TResult
-     */
-    private function onSecond(Closure $work): mixed
-    {
-        DB::setDefaultConnection(self::SECOND);
-
-        try {
-            DB::statement("SET lock_timeout = '300ms'");
-
-            return $work();
-        } finally {
-            DB::setDefaultConnection($this->first);
-        }
     }
 }
