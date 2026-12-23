@@ -228,6 +228,44 @@ describe('RegistrationButton answers the server refuses', () => {
         expect(button.text()).toContain('Revisa las respuestas marcadas en el formulario.');
     });
 
+    it('keeps the form and what was typed when the event cannot be read again', async () => {
+        const size: CustomField = { ...nickname, name: 'size', label: 'Talla' };
+        vi.stubGlobal(
+            'fetch',
+            vi.fn((url: string, options?: RequestInit) => {
+                if (options?.method === 'POST') {
+                    const errors = { 'form_data.size': ['Elige una de las opciones.'] };
+
+                    return Promise.resolve(
+                        new Response(JSON.stringify({ message: 'Revisa.', errors }), {
+                            status: 422,
+                        })
+                    );
+                }
+
+                return Promise.resolve(
+                    url.endsWith('/estado')
+                        ? new Response('', { status: 500 })
+                        : new Response(JSON.stringify({ data: null }), { status: 200 })
+                );
+            })
+        );
+        const button = mountButton(config({ custom_fields: [nickname, size] }));
+        await flushPromises();
+        await button.get('button').trigger('click');
+        await button.get('#nickname').setValue('Ana');
+        await button.get('#size').setValue('XXL');
+        await button.get('#notes').setValue('Llego a las siete');
+
+        await button.get('form').trigger('submit');
+        await flushPromises();
+
+        expect(button.get<HTMLInputElement>('#nickname').element.value).toBe('Ana');
+        expect(button.get<HTMLInputElement>('#size').element.value).toBe('XXL');
+        expect(button.get<HTMLTextAreaElement>('#notes').element.value).toBe('Llego a las siete');
+        expect(button.text()).toContain('Elige una de las opciones.');
+    });
+
     it('opens no form when the refusal is not about the answers', async () => {
         serve(config(), { message: 'El evento está completo.' });
         const button = mountButton(config());

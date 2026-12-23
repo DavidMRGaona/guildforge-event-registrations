@@ -238,9 +238,12 @@ async function fetchStatus(): Promise<void> {
 
     try {
         const response = await fetch(`/eventos/${resolvedEventId.value}/inscripcion/estado`);
-        // An error answer (404, 429, 500) carries no config: keep it null so the button hides
-        const data = response.ok ? await response.json() : null;
-        config.value = data?.data ?? null;
+        // An error answer (404, 429, 500) carries no config. On load there is none yet and the
+        // button hides; later the page keeps the one it had, and the form with what was typed
+        if (response.ok) {
+            const data = await response.json();
+            config.value = data?.data ?? null;
+        }
     } catch (e) {
         console.error('Failed to fetch registration status:', e);
     } finally {
