@@ -47,7 +47,8 @@ interface WaitingListServiceInterface
      * starts only, passing over the accounts that are gone. Called whenever a confirmed spot may have been freed, by a user or by the staff.
      * $trigger says what freed the spot, for the usage analytics only.
      * $excludeRegistrationId is never promoted (a registration the staff has just moved there).
-     * It always renumbers the waiting list afterwards, even when nobody was promoted.
+     * It always renumbers the waiting list afterwards, even when nobody was promoted, and takes the
+     * spots that accounts now gone had left to hand out as dealt with.
      *
      * @return int How many registrations were promoted
      */

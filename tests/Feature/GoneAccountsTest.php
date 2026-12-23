@@ -263,16 +263,53 @@ final class GoneAccountsTest extends ModuleTestCase
         $this->assertFalse($gone->refresh()->spot_to_hand_out);
     }
 
-    public function test_publishing_asks_for_nothing_when_no_spot_is_waiting(): void
+    public function test_a_spot_already_dealt_with_is_not_handed_out_when_the_event_is_published(): void
+    {
+        EventRegistrationConfigModel::query()->findOrFail($this->event->id)->update(['max_participants' => 2]);
+        $gone = $this->registration(RegistrationState::Confirmed);
+        $moved = $this->registration(RegistrationState::Confirmed);
+        $waiting = $this->registration(RegistrationState::WaitingList, 1);
+        $this->event->update(['is_published' => false]);
+        $this->leave($gone, 'deactivate');
+        $this->assertTrue($gone->refresh()->spot_to_hand_out);
+
+        // The staff gives the freed spot by hand, and later leaves another one free on purpose
+        $staff = $this->app->make(EventRegistrationServiceInterface::class);
+        $staff->confirm($waiting->id);
+        $staff->moveToWaitingList($moved->id);
+        $this->event->update(['is_published' => true]);
+
+        $this->assertState(RegistrationState::Confirmed, $waiting);
+        $this->assertState(RegistrationState::WaitingList, $moved);
+        $this->assertFalse($gone->refresh()->spot_to_hand_out);
+    }
+
+    public function test_publishing_moves_nobody_up_when_no_spot_is_waiting(): void
     {
         $this->event->update(['is_published' => false]);
         // Put there by the staff, who left the spot free on purpose
-        $this->registration(RegistrationState::WaitingList, 1);
-        Queue::fake();
+        $moved = $this->registration(RegistrationState::WaitingList, 1);
 
         $this->event->update(['is_published' => true]);
 
+        $this->assertState(RegistrationState::WaitingList, $moved);
+        Notification::assertNothingSent();
+    }
+
+    /**
+     * Whether there is a spot to give is asked by the job, once the event is published for
+     * everybody: an account that goes meanwhile still finds it unpublished and leaves its spot marked.
+     */
+    public function test_publishing_always_leaves_it_to_the_job(): void
+    {
+        $this->event->update(['is_published' => false]);
+        Queue::fake();
+
+        $this->event->update(['title' => 'Otro título']);
         Queue::assertNotPushed(HandOutFreedSpots::class);
+
+        $this->event->update(['is_published' => true]);
+        Queue::assertPushed(HandOutFreedSpots::class, fn (HandOutFreedSpots $job): bool => $job->eventId === $this->event->id && $job->afterCommit === true);
     }
 
     /**

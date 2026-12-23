@@ -120,10 +120,15 @@ final readonly class WaitingListService implements WaitingListServiceInterface
         ?string $excludeRegistrationId = null,
         PromotionTrigger $trigger = PromotionTrigger::StaffChange,
     ): int {
+        // The spots left by accounts that are gone are dealt with here, whoever asked and whether
+        // somebody took them or not: one still marked would later give away a spot the staff keeps free
+        $freedByGoneAccounts = $this->registrationRepository->spotsToHandOut($eventId);
+
         $promoted = $this->promoteWhileThereAreFreeSpots($eventId, $excludeRegistrationId, $trigger);
 
         // Someone may have left the list with no promotion (rejected, deleted, moved): close the gap
         $this->recalculatePositions($eventId);
+        $this->registrationRepository->markSpotsHandedOut($freedByGoneAccounts);
 
         return $promoted;
     }

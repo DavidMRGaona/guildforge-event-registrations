@@ -35,17 +35,15 @@ final class HandOutFreedSpots implements ShouldQueue
         WaitingListServiceInterface $waitingList,
         PublishedEventCheckerInterface $publishedEvents,
     ): void {
-        $freed = $registrations->spotsToHandOut($this->eventId);
-
         // As when a person cancels: whoever was only waiting frees no spot, but the people behind
         // move up
-        if ($freed === [] || ! $publishedEvents->isPublished($this->eventId)) {
+        if ($registrations->spotsToHandOut($this->eventId) === [] || ! $publishedEvents->isPublished($this->eventId)) {
             $waitingList->recalculatePositions($this->eventId);
 
             return;
         }
 
+        // It also takes the marks off, last of all
         $waitingList->fillFreeSpots($this->eventId, trigger: PromotionTrigger::AccountGone);
-        $registrations->markSpotsHandedOut($freed);
     }
 }

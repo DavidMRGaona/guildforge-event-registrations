@@ -76,7 +76,7 @@ Mientras el evento no ha empezado, cada plaza que se libera pasa sola al primero
 
 Cuando una cuenta se desactiva o se borra, sus inscripciones en los eventos que aún no han empezado quedan en **Cancelado** a los pocos instantes. Si tenía plaza, pasa al primero de la lista de espera. Si esperaba, quienes iban detrás suben un puesto. No se avisa a quien se ha ido, solo a quien recibe la plaza.
 
-Si el evento no está publicado, la plaza queda libre pero no pasa a nadie. Se da a quien espera cuando lo publicas otra vez.
+Si el evento no está publicado, la plaza queda libre pero no pasa a nadie. Se da a quien espera cuando lo publicas otra vez, si aún no ha empezado.
 
 Si la persona recupera su cuenta, tiene que volver a inscribirse. Desactivar una cuenta no borra sus respuestas ni sus notas.
 
