@@ -6,6 +6,7 @@ namespace Modules\EventRegistrations\Domain\Entities;
 
 use App\Domain\Text\ParticipantInformation;
 use DateTimeImmutable;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Modules\EventRegistrations\Domain\Enums\AnswerProblem;
 use Modules\EventRegistrations\Domain\Enums\CancellationClosedReason;
@@ -398,8 +399,8 @@ final class EventRegistrationConfig
     }
 
     /**
-     * The options of a list as the page sends them: text, without the spaces around it that the
-     * request loses on its way here.
+     * The options of a list as they arrive here: text, trimmed with what trims the answers on their
+     * way (TrimStrings), invisible characters included.
      *
      * @param  array<mixed>  $field
      * @return list<string>
@@ -409,7 +410,7 @@ final class EventRegistrationConfig
         $options = is_array($field['options'] ?? null) ? $field['options'] : [];
 
         return array_values(array_map(
-            static fn (bool|float|int|string $option): string => mb_trim((string) $option),
+            static fn (bool|float|int|string $option): string => Str::trim((string) $option),
             array_filter($options, is_scalar(...)),
         ));
     }

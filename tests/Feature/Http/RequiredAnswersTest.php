@@ -11,6 +11,7 @@ use Modules\EventRegistrations\Domain\Enums\RegistrationState;
 use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Models\EventRegistrationConfigModel;
 use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Models\EventRegistrationModel;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Modules\ModuleTestCase;
 
@@ -102,6 +103,26 @@ final class RequiredAnswersTest extends ModuleTestCase
     public function test_optional_questions_may_stay_unanswered(): void
     {
         $this->signUp([...self::VALID, 'diet' => '', 'menu' => ''])->assertCreated();
+    }
+
+    /**
+     * Pasted from elsewhere, an option may end in something nobody sees. The request loses it on
+     * its way here, so it must not count when comparing.
+     */
+    #[TestWith(["\u{200B}"], 'zero width space')]
+    #[TestWith(["\u{200D}"], 'zero width joiner')]
+    #[TestWith(["\u{200E}"], 'left-to-right mark')]
+    #[TestWith(["\u{00AD}"], 'soft hyphen')]
+    #[TestWith(["\u{FEFF}"], 'byte order mark')]
+    #[TestWith(["\u{00A0}"], 'no-break space')]
+    public function test_an_option_with_something_invisible_around_can_be_chosen(string $invisible): void
+    {
+        $option = $invisible.'Ración'.$invisible;
+        EventRegistrationConfigModel::query()->findOrFail($this->event->id)->update([
+            'custom_fields' => [['name' => 'menu', 'label' => 'Menú', 'type' => 'select', 'required' => true, 'options' => [$option]]],
+        ]);
+
+        $this->signUp(['menu' => $option])->assertCreated();
     }
 
     public function test_an_offered_option_is_kept(): void
