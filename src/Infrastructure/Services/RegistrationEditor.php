@@ -6,8 +6,10 @@ namespace Modules\EventRegistrations\Infrastructure\Services;
 
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Illuminate\Support\Facades\DB;
-use Modules\EventRegistrations\Domain\Enums\RegistrationState;
+use Modules\EventRegistrations\Application\Services\WaitingListServiceInterface;
+use Modules\EventRegistrations\Domain\Entities\EventRegistration;
 use Modules\EventRegistrations\Domain\Repositories\EventRegistrationRepositoryInterface;
+use Modules\EventRegistrations\Domain\ValueObjects\EventRegistrationId;
 use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Models\EventRegistrationModel;
 
 /**
@@ -16,7 +18,10 @@ use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Models\EventR
  */
 final readonly class RegistrationEditor
 {
-    public function __construct(private EventRegistrationRepositoryInterface $registrations) {}
+    public function __construct(
+        private EventRegistrationRepositoryInterface $registrations,
+        private WaitingListServiceInterface $waitingList,
+    ) {}
 
     /**
      * Notes about an account that no longer names anybody would name them again.
@@ -40,7 +45,7 @@ final readonly class RegistrationEditor
             // one. The spots are not looked at, on purpose: the help guide says so
             $this->registrations->lockEvents([(string) $registration->event_id]);
             // The row lock an erasure takes too: whichever comes second sees what the first one left
-            EventRegistrationModel::query()->whereKey($registration->getKey())->lockForUpdate()->value('id');
+            $held = $this->registrations->lock(EventRegistrationId::fromString((string) $registration->getKey()));
             $registration->refresh();
 
             if (! $this->takesNotes($registration)) {
@@ -49,13 +54,27 @@ final readonly class RegistrationEditor
 
             $registration->fill($data);
 
-            // Whoever goes into the waiting list goes to the end of the line; any other edit of
-            // somebody already waiting (their notes) leaves them in their place
-            if ($registration->isDirty('state') && $registration->state === RegistrationState::WaitingList) {
-                $registration->position = $this->registrations->getNextWaitingListPosition((string) $registration->event_id);
+            // Any other edit (the notes) leaves the place in the line and the dates as they are
+            if (! $held instanceof EventRegistration || ! $registration->isDirty('state')) {
+                $registration->save();
+
+                return;
             }
 
-            $registration->save();
+            $wasWaiting = $held->isOnWaitingList();
+            $held->setStateByHand($registration->state, $this->registrations->getNextWaitingListPosition($held->eventId()));
+
+            // On the panel's own record, which has to know afterwards that its state changed
+            $registration->fill([
+                'position' => $held->position(),
+                'confirmed_at' => $held->confirmedAt(),
+                'cancelled_at' => $held->cancelledAt(),
+            ])->save();
+
+            // Whoever was behind on the waiting list moves up
+            if ($wasWaiting) {
+                $this->waitingList->recalculatePositions($held->eventId());
+            }
         });
     }
 }

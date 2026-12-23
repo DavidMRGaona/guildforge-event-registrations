@@ -274,4 +274,57 @@ final class EventRegistrationTest extends TestCase
         $this->assertSame(RegistrationState::WaitingList, $registration->state());
         $this->assertSame(3, $registration->position());
     }
+
+    public function test_one_moved_to_the_waiting_list_loses_the_date_it_was_confirmed(): void
+    {
+        $registration = $this->createRegistration();
+        $registration->confirm();
+
+        $registration->moveToWaitingList(3);
+
+        $this->assertNull($registration->confirmedAt());
+    }
+
+    public function test_a_rejected_one_keeps_neither_its_place_nor_the_date_it_was_confirmed(): void
+    {
+        $confirmed = $this->createRegistration();
+        $confirmed->confirm();
+        $confirmed->reject();
+        $waiting = $this->createRegistration();
+        $waiting->moveToWaitingList(3);
+        $waiting->reject();
+
+        $this->assertNull($confirmed->confirmedAt());
+        $this->assertNull($waiting->position());
+    }
+
+    public function test_every_state_can_be_set_by_hand_from_any_other(): void
+    {
+        foreach (RegistrationState::cases() as $from) {
+            foreach (RegistrationState::cases() as $to) {
+                $registration = $this->createRegistration($from);
+
+                $registration->setStateByHand($to, 7);
+
+                $this->assertSame($to, $registration->state());
+
+                if ($from !== $to) {
+                    $this->assertSame($to === RegistrationState::WaitingList ? 7 : null, $registration->position());
+                    $this->assertSame($to === RegistrationState::Confirmed, $registration->confirmedAt() instanceof \DateTimeImmutable);
+                    $this->assertSame($to === RegistrationState::Cancelled, $registration->cancelledAt() instanceof \DateTimeImmutable);
+                }
+            }
+        }
+    }
+
+    public function test_setting_by_hand_the_state_it_has_changes_nothing(): void
+    {
+        $registration = $this->createRegistration();
+        $registration->confirm();
+        $confirmedAt = $registration->confirmedAt();
+
+        $registration->setStateByHand(RegistrationState::Confirmed, 7);
+
+        $this->assertSame($confirmedAt, $registration->confirmedAt());
+    }
 }
