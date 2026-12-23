@@ -16,7 +16,8 @@ interface WaitingListServiceInterface
      *
      * @param  array<string, mixed>  $formData
      * @param  EventRegistration|null  $existingRegistration  Optional existing cancelled registration to reactivate
-     * @param  EventRegistrationConfig|null  $config  The event's config when the caller already holds it (usage analytics only)
+     * @param  EventRegistrationConfig|null  $config  The event's config when the caller already holds it (the questions asked and usage analytics)
+     * @param  string|null  $notes  What the person wrote for the organisers
      */
     public function addToWaitingList(
         string $eventId,
@@ -24,6 +25,7 @@ interface WaitingListServiceInterface
         array $formData = [],
         ?EventRegistration $existingRegistration = null,
         ?EventRegistrationConfig $config = null,
+        ?string $notes = null,
     ): EventRegistrationResponseDTO;
 
     /**
