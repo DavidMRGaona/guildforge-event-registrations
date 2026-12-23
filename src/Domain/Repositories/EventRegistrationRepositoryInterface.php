@@ -80,6 +80,15 @@ interface EventRegistrationRepositoryInterface
     public function findFirstInWaitingList(string $eventId, array $excludeRegistrationIds = []): ?EventRegistration;
 
     /**
+     * Holds the events until the transaction ends, before counting their spots or their waiting list,
+     * or giving a place in it: whoever changes any of that at the same time waits, and then counts
+     * what this one left. Always in this order: one account at most, the events, the registrations.
+     *
+     * @param  list<string>  $eventIds
+     */
+    public function lockEvents(array $eventIds): void;
+
+    /**
      * Read a registration again, holding its row until the transaction ends.
      */
     public function lock(EventRegistrationId $id): ?EventRegistration;

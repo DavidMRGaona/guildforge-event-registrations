@@ -68,6 +68,7 @@ final readonly class EventRegistrationService implements EventRegistrationServic
         return DB::transaction(function () use ($dto): EventRegistrationResponseDTO {
             // The account first, as an erasure takes it: see RegistrationAccountInterface
             $this->accounts->hold($dto->userId);
+            $this->registrationRepository->lockEvents([$dto->eventId]);
 
             return $this->signUp($dto);
         });
@@ -200,11 +201,33 @@ final readonly class EventRegistrationService implements EventRegistrationServic
     {
         $this->ensurePublished($eventId);
 
-        $registration = $this->registrationRepository->findByUserAndEvent($userId, $eventId);
+        // The spot is handed out by whoever hears about it, once this is committed: moving somebody
+        // up takes their account, which never goes after the event
+        [$registration, $previousState] = DB::transaction(fn (): array => $this->cancelHeld($eventId, $userId));
 
-        if (! $registration instanceof EventRegistration) {
+        // Dispatch domain event
+        Event::dispatch(UserUnregisteredFromEvent::create(
+            registrationId: $registration->id()->value,
+            eventId: $registration->eventId(),
+            userId: $registration->userId(),
+            previousState: $previousState,
+        ));
+
+        $this->usage->cancelled($previousState);
+    }
+
+    /**
+     * @return array{EventRegistration, RegistrationState} the registration, and the state it had
+     */
+    private function cancelHeld(string $eventId, string $userId): array
+    {
+        $found = $this->registrationRepository->findByUserAndEvent($userId, $eventId);
+
+        if (! $found instanceof EventRegistration) {
             throw RegistrationNotFoundException::forUserAndEvent($userId, $eventId);
         }
+
+        $registration = $this->hold($found->id()->value);
 
         // Check if cancellation deadline has passed
         $config = $this->configRepository->findByEventOrDefault($eventId);
@@ -224,23 +247,53 @@ final readonly class EventRegistrationService implements EventRegistrationServic
 
         $this->registrationRepository->save($registration);
 
-        // Dispatch domain event
-        Event::dispatch(UserUnregisteredFromEvent::create(
-            registrationId: $registration->id()->value,
-            eventId: $registration->eventId(),
-            userId: $registration->userId(),
-            previousState: $previousState,
-        ));
+        return [$registration, $previousState];
+    }
 
-        $this->usage->cancelled($previousState);
+    /**
+     * The registration, read again once its event and its own row are held: whatever was counted or
+     * decided before could be from before somebody else's change. Every change of an event takes them
+     * in this order (event-registrations#174): the account, when it is needed, the event and the
+     * registration. Call it inside a transaction.
+     */
+    private function hold(string $registrationId): EventRegistration
+    {
+        $id = EventRegistrationId::fromString($registrationId);
+        $this->registrationRepository->lockEvents([$this->registrationRepository->findOrFail($id)->eventId()]);
+
+        return $this->registrationRepository->lock($id) ?? throw RegistrationNotFoundException::withId($id->value);
+    }
+
+    /**
+     * Several at once, like hold().
+     *
+     * @param  array<string>  $registrationIds
+     * @return list<EventRegistration>
+     */
+    private function holdMany(array $registrationIds): array
+    {
+        $eventIds = array_map(
+            fn (string $registrationId): string => $this->registrationRepository->findOrFail(EventRegistrationId::fromString($registrationId))->eventId(),
+            $registrationIds,
+        );
+        $this->registrationRepository->lockEvents(array_values(array_unique($eventIds)));
+
+        sort($registrationIds);
+
+        return array_map(
+            fn (string $registrationId): EventRegistration => $this->registrationRepository->lock(EventRegistrationId::fromString($registrationId))
+                ?? throw RegistrationNotFoundException::withId($registrationId),
+            $registrationIds,
+        );
     }
 
     public function confirm(string $registrationId): EventRegistrationResponseDTO
     {
-        $registration = $this->registrationRepository->findOrFail(
-            EventRegistrationId::fromString($registrationId)
-        );
+        return DB::transaction(fn (): EventRegistrationResponseDTO => $this->confirmHeld($this->hold($registrationId)));
+    }
 
+    private function confirmHeld(EventRegistration $registration): EventRegistrationResponseDTO
+    {
         // The state first: a cancelled registration says so, not that the event is full
         if (! $registration->state()->canBeConfirmed()) {
             throw InvalidRegistrationTransitionException::cannotConfirm($registration->id()->value, $registration->state());
@@ -266,13 +319,14 @@ final readonly class EventRegistrationService implements EventRegistrationServic
 
     public function confirmMany(array $registrationIds): BulkTransitionResultDTO
     {
-        $registrations = array_map(
-            fn (string $registrationId): EventRegistration => $this->registrationRepository->findOrFail(
-                EventRegistrationId::fromString($registrationId)
-            ),
-            $registrationIds,
-        );
+        return DB::transaction(fn (): BulkTransitionResultDTO => $this->confirmAllHeld($this->holdMany($registrationIds)));
+    }
 
+    /**
+     * @param  list<EventRegistration>  $registrations
+     */
+    private function confirmAllHeld(array $registrations): BulkTransitionResultDTO
+    {
         $confirmable = array_values(array_filter(
             $registrations,
             fn (EventRegistration $registration): bool => $registration->state()->canBeConfirmed(),
@@ -285,65 +339,68 @@ final readonly class EventRegistrationService implements EventRegistrationServic
         $confirmed = 0;
         $skippedFull = 0;
 
-        DB::transaction(function () use ($confirmable, &$confirmed, &$skippedFull): void {
-            /** @var array<string, int|null> $freeSpots null when the event has no limit */
-            $freeSpots = [];
-            $waitingEvents = [];
+        /** @var array<string, int|null> $freeSpots null when the event has no limit */
+        $freeSpots = [];
+        $waitingEvents = [];
 
-            foreach ($confirmable as $registration) {
-                $eventId = $registration->eventId();
+        foreach ($confirmable as $registration) {
+            $eventId = $registration->eventId();
 
-                if (! array_key_exists($eventId, $freeSpots)) {
-                    $freeSpots[$eventId] = $this->freeSpots($eventId);
-                }
-
-                if ($freeSpots[$eventId] === 0) {
-                    $skippedFull++;
-
-                    continue;
-                }
-
-                if ($registration->isOnWaitingList()) {
-                    $waitingEvents[$eventId] = true;
-                }
-
-                $registration->confirm();
-                $this->registrationRepository->save($registration);
-                $this->announceConfirmation($registration);
-
-                if ($freeSpots[$eventId] !== null) {
-                    $freeSpots[$eventId]--;
-                }
-                $confirmed++;
+            if (! array_key_exists($eventId, $freeSpots)) {
+                $freeSpots[$eventId] = $this->freeSpots($eventId);
             }
 
-            // Whoever was behind on the waiting list moves up
-            foreach (array_keys($waitingEvents) as $eventId) {
-                $this->waitingListService->recalculatePositions((string) $eventId);
+            if ($freeSpots[$eventId] === 0) {
+                $skippedFull++;
+
+                continue;
             }
-        });
+
+            if ($registration->isOnWaitingList()) {
+                $waitingEvents[$eventId] = true;
+            }
+
+            $registration->confirm();
+            $this->registrationRepository->save($registration);
+            $this->announceConfirmation($registration);
+
+            if ($freeSpots[$eventId] !== null) {
+                $freeSpots[$eventId]--;
+            }
+            $confirmed++;
+        }
+
+        // Whoever was behind on the waiting list moves up
+        foreach (array_keys($waitingEvents) as $eventId) {
+            $this->waitingListService->recalculatePositions((string) $eventId);
+        }
 
         return new BulkTransitionResultDTO(changed: $confirmed, skippedInvalid: $skippedInvalid, skippedFull: $skippedFull);
     }
 
     public function reject(string $registrationId): EventRegistrationResponseDTO
     {
-        $registration = $this->registrationRepository->findOrFail(
-            EventRegistrationId::fromString($registrationId)
-        );
+        [$registration, $rejected] = DB::transaction(function () use ($registrationId): array {
+            $registration = $this->hold($registrationId);
 
-        // Already rejected: nothing changes and nobody is told again
-        if ($registration->state() === RegistrationState::Rejected) {
-            return EventRegistrationResponseDTO::fromEntity($registration);
+            // Already rejected: nothing changes and nobody is told again
+            if ($registration->state() === RegistrationState::Rejected) {
+                return [$registration, false];
+            }
+
+            // A cancelled registration cannot be rejected: the domain refuses it
+            $registration->reject();
+            $this->registrationRepository->save($registration);
+            $this->announceRejection($registration);
+
+            return [$registration, true];
+        });
+
+        // A rejected confirmed registration frees a spot for the waiting list. Once committed: moving
+        // somebody up takes their account, which never goes after the event
+        if ($rejected) {
+            $this->waitingListService->fillFreeSpots($registration->eventId(), trigger: PromotionTrigger::Rejection);
         }
-
-        // A cancelled registration cannot be rejected: the domain refuses it
-        $registration->reject();
-        $this->registrationRepository->save($registration);
-        $this->announceRejection($registration);
-
-        // A rejected confirmed registration frees a spot for the waiting list
-        $this->waitingListService->fillFreeSpots($registration->eventId(), trigger: PromotionTrigger::Rejection);
 
         return EventRegistrationResponseDTO::fromEntity($registration);
     }
@@ -356,11 +413,7 @@ final readonly class EventRegistrationService implements EventRegistrationServic
 
         // All or none: a failure halfway leaves every selected registration as it was
         DB::transaction(function () use ($registrationIds, &$eventIds, &$rejected, &$skipped): void {
-            foreach ($registrationIds as $registrationId) {
-                $registration = $this->registrationRepository->findOrFail(
-                    EventRegistrationId::fromString($registrationId)
-                );
-
+            foreach ($this->holdMany($registrationIds) as $registration) {
                 // Cancelled and already rejected registrations stay as they are
                 if (! $registration->state()->canBeRejected()) {
                     $skipped++;
@@ -387,13 +440,13 @@ final readonly class EventRegistrationService implements EventRegistrationServic
 
     public function moveToWaitingList(string $registrationId): EventRegistrationResponseDTO
     {
-        $registration = $this->registrationRepository->findOrFail(
-            EventRegistrationId::fromString($registrationId)
-        );
+        $registration = DB::transaction(function () use ($registrationId): EventRegistration {
+            $registration = $this->hold($registrationId);
+            $registration->moveToWaitingList($this->registrationRepository->getNextWaitingListPosition($registration->eventId()));
+            $this->registrationRepository->save($registration);
 
-        $position = $this->registrationRepository->getNextWaitingListPosition($registration->eventId());
-        $registration->moveToWaitingList($position);
-        $this->registrationRepository->save($registration);
+            return $registration;
+        });
 
         // The freed spot goes to whoever was already waiting; the moved registration stays on the list
         $this->waitingListService->fillFreeSpots($registration->eventId(), $registration->id()->value);

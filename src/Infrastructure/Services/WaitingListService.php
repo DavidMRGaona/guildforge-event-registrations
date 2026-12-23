@@ -48,6 +48,7 @@ final readonly class WaitingListService implements WaitingListServiceInterface
         return DB::transaction(function () use ($eventId, $userId, $formData, $existingRegistration, $config, $notes): EventRegistrationResponseDTO {
             // The account first, as an erasure takes it: see RegistrationAccountInterface
             $this->accounts->hold($userId);
+            $this->registrationRepository->lockEvents([$eventId]);
 
             $position = $this->registrationRepository->getNextWaitingListPosition($eventId);
 
@@ -103,7 +104,7 @@ final readonly class WaitingListService implements WaitingListServiceInterface
         $passedOver = $excludeRegistrationId === null ? [] : [$excludeRegistrationId];
 
         while (($candidate = $this->registrationRepository->findFirstInWaitingList($eventId, $passedOver)) instanceof EventRegistration) {
-            $promoted = $this->promote($candidate, $trigger, $config);
+            $promoted = $this->promote($candidate, $trigger, $config, null);
 
             if ($promoted instanceof EventRegistrationResponseDTO) {
                 return $promoted;
@@ -147,15 +148,14 @@ final readonly class WaitingListService implements WaitingListServiceInterface
         $seen = $excludeRegistrationId === null ? [] : [$excludeRegistrationId];
         $promoted = 0;
 
-        // The person first and the free spots after: whoever another promotion moved up meanwhile is
-        // either counted here or found out of the list in promote()
+        // promote() counts the spots again once it holds the event: this is only to know when to stop
         while (
             ($candidate = $this->registrationRepository->findFirstInWaitingList($eventId, $seen)) instanceof EventRegistration
             && ($maxParticipants === null || $this->registrationRepository->countConfirmedByEvent($eventId) < $maxParticipants)
         ) {
             $seen[] = $candidate->id()->value;
 
-            if ($this->promote($candidate, $trigger, $config) instanceof EventRegistrationResponseDTO) {
+            if ($this->promote($candidate, $trigger, $config, $maxParticipants) instanceof EventRegistrationResponseDTO) {
                 $promoted++;
             }
         }
@@ -165,19 +165,26 @@ final readonly class WaitingListService implements WaitingListServiceInterface
 
     /**
      * Gives the spot to one person of the waiting list. Null when they cannot have it, for the
-     * next one to be tried: their account is gone, or they are no longer waiting.
+     * next one to be tried: their account is gone, they are no longer waiting, or somebody took the
+     * last spot meanwhile. No limit, no count.
      */
     private function promote(
         EventRegistration $candidate,
         PromotionTrigger $trigger,
         EventRegistrationConfig $config,
+        ?int $limit,
     ): ?EventRegistrationResponseDTO {
-        $registration = DB::transaction(function () use ($candidate): ?EventRegistration {
-            // The account first, as an erasure takes it: see RegistrationAccountInterface. Two
-            // promotions at once meet here too, since both start with the same person
+        $registration = DB::transaction(function () use ($candidate, $limit): ?EventRegistration {
+            // The account first, as an erasure takes it: see RegistrationAccountInterface
             try {
                 $this->accounts->hold($candidate->userId());
             } catch (AccountUnavailableException) {
+                return null;
+            }
+
+            $this->registrationRepository->lockEvents([$candidate->eventId()]);
+
+            if ($limit !== null && $this->registrationRepository->countConfirmedByEvent($candidate->eventId()) >= $limit) {
                 return null;
             }
 
@@ -189,6 +196,7 @@ final readonly class WaitingListService implements WaitingListServiceInterface
 
             $registration->promoteFromWaitingList();
             $this->registrationRepository->save($registration);
+            $this->recalculatePositions($registration->eventId());
 
             return $registration;
         });
@@ -196,9 +204,6 @@ final readonly class WaitingListService implements WaitingListServiceInterface
         if (! $registration instanceof EventRegistration) {
             return null;
         }
-
-        // Recalculate positions for remaining waiting list
-        $this->recalculatePositions($registration->eventId());
 
         // Dispatch events
         Event::dispatch(WaitingListPromoted::create(
@@ -248,15 +253,15 @@ final readonly class WaitingListService implements WaitingListServiceInterface
 
     public function recalculatePositions(string $eventId): void
     {
-        $waitingList = $this->registrationRepository->findWaitingListOrdered($eventId);
+        DB::transaction(function () use ($eventId): void {
+            $this->registrationRepository->lockEvents([$eventId]);
 
-        $position = 1;
-        foreach ($waitingList as $registration) {
-            if ($registration->position() !== $position) {
-                // Only the place: this row may have been read before its person got a spot or left
-                $this->registrationRepository->updateWaitingListPosition($registration->id(), $position);
+            foreach ($this->registrationRepository->findWaitingListOrdered($eventId) as $index => $registration) {
+                if ($registration->position() !== $index + 1) {
+                    // Only the place: an account that goes cancels its own without holding the event
+                    $this->registrationRepository->updateWaitingListPosition($registration->id(), $index + 1);
+                }
             }
-            $position++;
-        }
+        });
     }
 }
