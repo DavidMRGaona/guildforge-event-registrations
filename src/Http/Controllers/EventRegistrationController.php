@@ -149,7 +149,7 @@ final class EventRegistrationController extends Controller
             $registration = $this->registrationService->register(new RegisterToEventDTO(
                 eventId: $eventId,
                 userId: (string) $user->id,
-                formData: $request->validated('form_data', []),
+                formData: $request->formAnswers(),
                 notes: $request->validated('notes'),
             ));
 

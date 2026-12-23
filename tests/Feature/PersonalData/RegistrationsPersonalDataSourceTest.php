@@ -220,6 +220,43 @@ final class RegistrationsPersonalDataSourceTest extends PersonalDataSourceTestCa
         }
     }
 
+    public function test_an_answer_with_several_values_reads_as_a_list_in_words(): void
+    {
+        $user = UserModel::factory()->create();
+        $this->registrationOf($user, $this->event(), [
+            'form_data' => ['games' => ['Ajedrez', 'Años 20'], 'flags' => [true, false], 'nested' => [['Uno', 'Dos'], 3], 'loose' => true, 'none' => []],
+            'form_questions' => [
+                'games' => ['label' => 'Juegos', 'type' => 'select'],
+                'flags' => ['label' => 'Turnos', 'type' => 'select'],
+                'nested' => ['label' => 'Mesas', 'type' => 'select'],
+                'loose' => ['label' => 'Coche', 'type' => 'text'],
+                'none' => ['label' => 'Vacía', 'type' => 'select'],
+            ],
+        ]);
+
+        $export = $this->exportOf($user);
+
+        $this->assertSame(['Ajedrez, Años 20', 'Sí, No', 'Uno, Dos, 3', 'Sí'], array_column($export->data['registrations'][0]['answers'], 'answer'));
+        $this->assertSame('Ajedrez, Años 20', $export->records[0]->fields['Juegos']);
+    }
+
+    public function test_repeated_questions_are_numbered_past_one_that_already_reads_so(): void
+    {
+        $user = UserModel::factory()->create();
+        $unknown = __('event-registrations::personal_data.registrations.unknown_question');
+        $this->registrationOf($user, $this->event(), [
+            'form_data' => ['a' => 'primera', 'b' => 'segunda', 'c' => 'tercera', 'd' => 'cuarta'],
+            'form_questions' => ['a' => ['label' => "{$unknown} (2)", 'type' => 'text']],
+        ]);
+
+        $fields = $this->exportOf($user)->records[0]->fields;
+
+        $this->assertSame('primera', $fields["{$unknown} (2)"]);
+        $this->assertSame('segunda', $fields[$unknown]);
+        $this->assertSame('tercera', $fields["{$unknown} (3)"]);
+        $this->assertSame('cuarta', $fields["{$unknown} (4)"]);
+    }
+
     public function test_the_export_holds_the_registration_and_both_kinds_of_notes(): void
     {
         $user = UserModel::factory()->create();

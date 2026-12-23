@@ -142,10 +142,12 @@ final readonly class RegistrationsPersonalDataSource implements PersonalDataSour
             if (($questions[$name]['type'] ?? null) === 'checkbox') {
                 // Unticked arrives empty
                 $value = in_array($value, ['1', 1, true], true);
-            } elseif ($value === null || $value === '') {
-                continue;
             } else {
-                $value = is_scalar($value) ? (string) $value : (string) json_encode($value);
+                $value = $this->textOf($value);
+
+                if ($value === '') {
+                    continue;
+                }
             }
 
             $question = trim((string) ($questions[$name]['label'] ?? ''));
@@ -157,6 +159,22 @@ final readonly class RegistrationsPersonalDataSource implements PersonalDataSour
         }
 
         return $answers;
+    }
+
+    /**
+     * An answer in words: several values as a list, never as JSON.
+     */
+    private function textOf(mixed $value): string
+    {
+        if (is_bool($value)) {
+            return __(self::PREFIX.($value ? 'yes' : 'no'));
+        }
+
+        if (is_array($value)) {
+            return implode(', ', array_filter(array_map($this->textOf(...), $value), static fn (string $text): bool => $text !== ''));
+        }
+
+        return is_scalar($value) ? (string) $value : '';
     }
 
     /**
@@ -231,12 +249,14 @@ final readonly class RegistrationsPersonalDataSource implements PersonalDataSour
             }
         }
 
+        $copies = [];
+
         foreach ($answers as $answer) {
             $value = is_bool($answer['answer'])
                 ? __(self::PREFIX.($answer['answer'] ? 'yes' : 'no'))
                 : $answer['answer'];
 
-            $fields[$this->freeLabel($fields, $answer['question'])] = $value;
+            $fields[$this->freeLabel($fields, $answer['question'], $copies)] = $value;
         }
 
         return new PersonalDataRecordDTO($this->titleOf($event), $fields);
@@ -247,19 +267,23 @@ final readonly class RegistrationsPersonalDataSource implements PersonalDataSour
      * the same or like one of the fields above, and a record refuses a label PHP reads as a number.
      *
      * @param  array<array-key, string>  $fields
+     * @param  array<string, int>  $copies  the next number to try for each repeated question
      */
-    private function freeLabel(array $fields, string $question): string
+    private function freeLabel(array $fields, string $question, array &$copies): string
     {
         if ((string) (int) $question === $question) {
             $question = __(self::PREFIX.'numbered_question', ['question' => $question]);
         }
 
-        $label = $question;
-
-        for ($copy = 2; array_key_exists($label, $fields); $copy++) {
-            $label = "{$question} ({$copy})";
+        if (! array_key_exists($question, $fields)) {
+            return $question;
         }
 
-        return $label;
+        // From where the last one left off: any number of them stays linear
+        for ($copy = $copies[$question] ?? 2; array_key_exists("{$question} ({$copy})", $fields); $copy++);
+
+        $copies[$question] = $copy + 1;
+
+        return "{$question} ({$copy})";
     }
 }
