@@ -16,20 +16,33 @@ final readonly class EloquentEventRegistrationRepository implements EventRegistr
 {
     public function save(EventRegistration $registration): void
     {
-        EventRegistrationModel::query()->updateOrCreate(
-            ['id' => $registration->id()->value],
-            [
-                'event_id' => $registration->eventId(),
-                'user_id' => $registration->userId(),
-                'state' => $registration->state()->value,
-                'position' => $registration->position(),
-                'form_data' => $registration->formData(),
-                'notes' => $registration->notes(),
-                'admin_notes' => $registration->adminNotes(),
-                'confirmed_at' => $registration->confirmedAt(),
-                'cancelled_at' => $registration->cancelledAt(),
-            ]
-        );
+        $model = EventRegistrationModel::query()->find($registration->id()->value)
+            ?? new EventRegistrationModel(['id' => $registration->id()->value]);
+
+        $model->fill([
+            'event_id' => $registration->eventId(),
+            'user_id' => $registration->userId(),
+            'state' => $registration->state()->value,
+            'position' => $registration->position(),
+            'confirmed_at' => $registration->confirmedAt(),
+            'cancelled_at' => $registration->cancelledAt(),
+        ]);
+
+        // What people wrote goes into an existing row only when this operation wrote it: the
+        // entity may have been read before an erasure
+        if (! $model->exists || $registration->hasNewAnswers()) {
+            $model->fill(['form_data' => $registration->formData(), 'form_questions' => $registration->formQuestions()]);
+        }
+
+        if (! $model->exists || $registration->hasNewNotes()) {
+            $model->fill(['notes' => $registration->notes()]);
+        }
+
+        if (! $model->exists || $registration->hasNewAdminNotes()) {
+            $model->fill(['admin_notes' => $registration->adminNotes()]);
+        }
+
+        $model->save();
     }
 
     public function find(EventRegistrationId $id): ?EventRegistration
@@ -184,6 +197,7 @@ final readonly class EloquentEventRegistrationRepository implements EventRegistr
             updatedAt: $model->updated_at !== null
                 ? DateTimeImmutable::createFromMutable($model->updated_at->toDateTime())
                 : null,
+            formQuestions: $model->form_questions ?? [],
         );
     }
 }

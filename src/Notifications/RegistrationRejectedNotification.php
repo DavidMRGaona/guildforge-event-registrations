@@ -12,6 +12,7 @@ use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
 use App\Notifications\Support\EditableMailMessage;
 use App\Notifications\Support\LiteralMailLine;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -27,7 +28,7 @@ use Modules\EventRegistrations\Notifications\EditableMails\RegistrationRejectedE
  * The organisers rejected the registration: the «Inscripción rechazada» editable mail, only text
  * (event-registrations#151): its button stays the module's.
  */
-final class RegistrationRejectedNotification extends Notification implements HasMailCategory, HasMailSubject, HasSiteNotification, ShouldQueue
+final class RegistrationRejectedNotification extends Notification implements HasMailCategory, HasMailSubject, HasSiteNotification, ShouldBeEncrypted, ShouldQueue
 {
     use BuildsEditableRegistrationMail;
     use DeliversSiteNotice;

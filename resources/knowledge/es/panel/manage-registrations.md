@@ -5,7 +5,7 @@ summary: Consulta quién se ha inscrito en un evento, confirma o rechaza inscrip
 category: activities
 audience: panel
 order: 170
-keywords: [inscritos, inscripciones, asistentes, participantes, lista de inscritos, confirmar, aprobar, rechazar, pendiente, lista de espera, mover a lista de espera, promover, dar plaza, borrar inscripción, notas del administrador, exportar, csv, excel, hoja de cálculo, descargar lista]
+keywords: [inscritos, inscripciones, asistentes, participantes, lista de inscritos, confirmar, aprobar, rechazar, pendiente, lista de espera, mover a lista de espera, promover, dar plaza, borrar inscripción, notas del administrador, exportar, csv, excel, hoja de cálculo, descargar lista, datos personales, protección de datos, rgpd, anonimizar, copia de datos, borrar datos]
 related: [event-registrations.panel.overview, event-registrations.panel.configure, event-registrations.panel.settings]
 conditions:
   permissions:
@@ -19,7 +19,7 @@ Los inscritos de un evento están en la pestaña **Inscripciones** de su ficha. 
 2. Entra en el evento.
 3. Abre la pestaña **Inscripciones**.
 
-Arriba, un resumen cuenta las inscripciones de cada estado, por ejemplo "12 Confirmados · 3 Lista de espera · 2 Pendientes". Cada fila muestra el **Usuario**, el **Email**, el **Estado**, la **Posición** en la lista de espera, la fecha en que se confirmó (**Confirmado el**) y la **Fecha de inscripción**. Puedes buscar por nombre o email y filtrar por **Estado**.
+Arriba, un resumen cuenta las inscripciones de cada estado, por ejemplo "12 Confirmados · 3 Lista de espera · 2 Pendientes". Cada fila muestra el **Usuario**, el **Email**, el **Estado**, la **Posición** en la lista de espera, la fecha en que se confirmó (**Confirmado el**) y la **Fecha de inscripción**. Puedes buscar por nombre o email y filtrar por **Estado**. Si la cuenta está desactivada, en **Usuario** sale **Cuenta dada de baja**.
 
 ## Aviso de inscripciones nuevas
 
@@ -34,7 +34,7 @@ El aviso solo sale en la web, nunca por correo. Lo quitas en **Ajustes de la cue
 | **Confirmar** | Inscripción **Pendiente** o en **Lista de espera** | Le da plaza si queda alguna libre. Con el evento lleno se niega: "No quedan plazas libres: el evento está completo.". Si venía de la lista de espera, quienes iban detrás suben un puesto. | "Inscripción confirmada: (evento)" |
 | **Rechazar** | Inscripción **Pendiente**, **Confirmado** o en **Lista de espera** | La rechaza. Si tenía plaza, pasa al primero de la lista de espera. | "Inscripción rechazada: (evento)" |
 | **Mover a lista de espera** | Inscripción **Confirmado** | La pone al final de la cola. Su plaza pasa a quien ya esperaba. | Ninguno |
-| **Editar** | Siempre, con el permiso **Editar inscripciones** | Cambia el **Estado** y las **Notas del administrador**, que solo se ven en el panel. | Ninguno |
+| **Editar** | Siempre, con el permiso **Editar inscripciones** | Cambia el **Estado** y las **Notas del administrador**, que la persona puede leer si pide una copia de sus datos. | Ninguno |
 | **Borrar** | Siempre, con el permiso **Eliminar inscripciones** | Quita la inscripción. Si tenía plaza, pasa al primero de la lista de espera. | Ninguno |
 
 **Confirmar**, **Rechazar**, **Mover a lista de espera** y **Borrar** piden confirmación antes de hacer nada. Quien sube de la lista de espera a una plaza recibe "¡Plaza disponible en (evento)!". Los correos salen si están activados en la configuración del módulo. El de rechazo no tiene ajuste y sale siempre, también con **Rechazar seleccionados**.
@@ -55,6 +55,14 @@ El aviso final dice cuántas ha cambiado y cuántas se ha saltado, y por qué. A
 ## Exportar la lista
 
 Pulsa **Exportar**, arriba de la tabla, para descargar `inscripciones-(evento).csv`. Trae todas las inscripciones del evento, también las de cuentas desactivadas, con las columnas **Usuario**, **Email**, **Estado**, **Posición**, **Confirmado el** y **Fecha de inscripción**. Se abre con cualquier hoja de cálculo. El botón solo sale con el permiso **Exportar inscripciones**.
+
+## Datos personales
+
+Cuando alguien pide una copia de sus datos, salen sus inscripciones con las respuestas del formulario, sus notas y las **Notas del administrador**. Escribe en ellas solo lo necesario y nada sobre otras personas.
+
+Al anonimizar una cuenta se vacían sus respuestas, sus notas y las **Notas del administrador**, y ya no se le pueden añadir. La inscripción, su estado y su plaza se quedan, así que los recuentos y la lista de espera no cambian.
+
+Si la dirección de esa persona está en el **Email de notificación** de un evento, el campo se vacía y ese evento deja de avisar por correo.
 
 ## La lista de espera
 

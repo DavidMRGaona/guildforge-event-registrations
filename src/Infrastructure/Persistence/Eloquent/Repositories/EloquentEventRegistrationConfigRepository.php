@@ -14,24 +14,30 @@ final readonly class EloquentEventRegistrationConfigRepository implements EventR
 {
     public function save(EventRegistrationConfig $config): void
     {
-        EventRegistrationConfigModel::query()->updateOrCreate(
-            ['event_id' => $config->eventId()],
-            [
-                'registration_enabled' => $config->isRegistrationEnabled(),
-                'max_participants' => $config->maxParticipants(),
-                'waiting_list_enabled' => $config->isWaitingListEnabled(),
-                'max_waiting_list' => $config->maxWaitingList(),
-                'registration_opens_at' => $config->registrationOpensAt(),
-                'registration_closes_at' => $config->registrationClosesAt(),
-                'cancellation_deadline' => $config->cancellationDeadline(),
-                'requires_confirmation' => $config->requiresConfirmation(),
-                'requires_payment' => $config->requiresPayment(),
-                'members_only' => $config->isMembersOnly(),
-                'custom_fields' => $config->customFields(),
-                'confirmation_message' => $config->confirmationMessage(),
-                'notification_email' => $config->notificationEmail(),
-            ]
-        );
+        $model = EventRegistrationConfigModel::query()->find($config->eventId())
+            ?? new EventRegistrationConfigModel(['event_id' => $config->eventId()]);
+
+        $model->fill([
+            'registration_enabled' => $config->isRegistrationEnabled(),
+            'max_participants' => $config->maxParticipants(),
+            'waiting_list_enabled' => $config->isWaitingListEnabled(),
+            'max_waiting_list' => $config->maxWaitingList(),
+            'registration_opens_at' => $config->registrationOpensAt(),
+            'registration_closes_at' => $config->registrationClosesAt(),
+            'cancellation_deadline' => $config->cancellationDeadline(),
+            'requires_confirmation' => $config->requiresConfirmation(),
+            'requires_payment' => $config->requiresPayment(),
+            'members_only' => $config->isMembersOnly(),
+            'custom_fields' => $config->customFields(),
+            'confirmation_message' => $config->confirmationMessage(),
+        ]);
+
+        // Over an existing row only when this operation set it (see hasNewNotificationEmail())
+        if (! $model->exists || $config->hasNewNotificationEmail()) {
+            $model->notification_email = $config->notificationEmail();
+        }
+
+        $model->save();
     }
 
     public function findByEvent(string $eventId): ?EventRegistrationConfig

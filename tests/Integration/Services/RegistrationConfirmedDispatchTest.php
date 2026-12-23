@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Event;
 use Modules\EventRegistrations\Application\DTOs\RegisterToEventDTO;
 use Modules\EventRegistrations\Application\Services\MembershipCheckerInterface;
 use Modules\EventRegistrations\Application\Services\PublishedEventCheckerInterface;
+use Modules\EventRegistrations\Application\Services\RegistrationAccountInterface;
 use Modules\EventRegistrations\Application\Services\WaitingListServiceInterface;
 use Modules\EventRegistrations\Domain\Entities\EventRegistration;
 use Modules\EventRegistrations\Domain\Entities\EventRegistrationConfig;
@@ -97,7 +98,7 @@ final class RegistrationConfirmedDispatchTest extends TestCase
             ->method('findByEventOrDefault')
             ->willReturn(new EventRegistrationConfig(eventId: 'event-1', eventStartsAt: new DateTimeImmutable('+1 week')));
 
-        (new WaitingListService($this->registrationRepository, $this->configRepository, new SystemClock, new RegistrationUsage($this->app->make(UsagePublisherInterface::class))))->promoteNext('event-1');
+        (new WaitingListService($this->registrationRepository, $this->configRepository, new SystemClock, new RegistrationUsage($this->app->make(UsagePublisherInterface::class)), $this->createStub(RegistrationAccountInterface::class)))->promoteNext('event-1');
 
         Event::assertDispatched(
             RegistrationConfirmed::class,
@@ -115,6 +116,7 @@ final class RegistrationConfirmedDispatchTest extends TestCase
             $this->publishedEvents(),
             new SystemClock,
             new RegistrationUsage($this->app->make(UsagePublisherInterface::class)),
+            $this->createStub(RegistrationAccountInterface::class),
         );
     }
 

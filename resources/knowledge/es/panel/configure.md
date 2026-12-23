@@ -57,6 +57,7 @@ En **Notificaciones** puedes escribir la **Información para los inscritos** de 
 - Se puede cambiar en cualquier momento, también con el evento publicado. Cada correo lleva la que haya cuando sale: un recordatorio enviado días después lleva la vigente. Los correos ya enviados no cambian.
 - Quien propuso el evento desde la web también puede cambiarla desde la página del evento, sin pasar por revisión. Cada cambio queda registrado con quién lo hizo y cuándo, nunca con el texto.
 - Vacía, los correos salen como siempre y la página no muestra nada.
+- Es un texto del evento: no se borra con los datos de una persona. Pon el contacto de alguien solo si está de acuerdo, y quítalo cuando ya no haga falta.
 
 El texto que es igual en todos los eventos (cómo pagar, normas de la asociación) va mejor en **Contenido de los correos**: lo explica la guía "Ajustes de inscripciones".
 
@@ -67,6 +68,7 @@ En **Notificaciones**, el **Email de notificación** recibe un correo cada vez q
 - El correo no enlaza al panel, porque la dirección puede ser de alguien que no entra en él. La lista completa está en la pestaña **Inscripciones**.
 - Vacío, no se envía nada. Quien gestiona las inscripciones en el panel recibe igualmente el aviso de la campana, que lleva a esa pestaña.
 - No sale para eventos que ya han terminado.
+- Si la persona de esa dirección pide que se borren sus datos, el campo se vacía y dejan de enviarse los correos.
 
 ## Cerrar o quitar las inscripciones
 

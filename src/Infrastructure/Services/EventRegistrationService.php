@@ -15,6 +15,7 @@ use Modules\EventRegistrations\Application\DTOs\UpdateRegistrationConfigDTO;
 use Modules\EventRegistrations\Application\Services\EventRegistrationServiceInterface;
 use Modules\EventRegistrations\Application\Services\MembershipCheckerInterface;
 use Modules\EventRegistrations\Application\Services\PublishedEventCheckerInterface;
+use Modules\EventRegistrations\Application\Services\RegistrationAccountInterface;
 use Modules\EventRegistrations\Application\Services\WaitingListServiceInterface;
 use Modules\EventRegistrations\Domain\Entities\EventRegistration;
 use Modules\EventRegistrations\Domain\Entities\EventRegistrationConfig;
@@ -51,6 +52,7 @@ final readonly class EventRegistrationService implements EventRegistrationServic
         private PublishedEventCheckerInterface $publishedEvents,
         private Clock $clock,
         private RegistrationUsage $usage,
+        private RegistrationAccountInterface $accounts,
     ) {}
 
     public function meetsMembersOnly(string $eventId, ?string $userId): bool
@@ -62,6 +64,16 @@ final readonly class EventRegistrationService implements EventRegistrationServic
     {
         $this->ensurePublished($dto->eventId);
 
+        return DB::transaction(function () use ($dto): EventRegistrationResponseDTO {
+            // The account first, as an erasure takes it: see RegistrationAccountInterface
+            $this->accounts->hold($dto->userId);
+
+            return $this->signUp($dto);
+        });
+    }
+
+    private function signUp(RegisterToEventDTO $dto): EventRegistrationResponseDTO
+    {
         // Check if user is already registered
         $existing = $this->registrationRepository->findByUserAndEvent($dto->userId, $dto->eventId);
         if ($existing instanceof EventRegistration && ! $existing->state()->isFinal()) {
@@ -126,7 +138,7 @@ final readonly class EventRegistrationService implements EventRegistrationServic
         // Reactivate an existing cancelled registration or create a new one
         if ($existing instanceof EventRegistration && $existing->state()->isFinal()) {
             $registration = $existing;
-            $registration->reactivate($state, $dto->formData, $dto->notes);
+            $registration->reactivate($state, $dto->formData, $dto->notes, $config->askedQuestions());
         } else {
             $registration = new EventRegistration(
                 id: EventRegistrationId::generate(),
@@ -135,6 +147,7 @@ final readonly class EventRegistrationService implements EventRegistrationServic
                 state: $state,
                 formData: $dto->formData,
                 notes: $dto->notes,
+                formQuestions: $config->askedQuestions(),
             );
         }
 
@@ -145,22 +158,24 @@ final readonly class EventRegistrationService implements EventRegistrationServic
 
         $this->registrationRepository->save($registration);
 
-        // Dispatch domain event
-        Event::dispatch(UserRegisteredToEvent::create(
+        $registered = UserRegisteredToEvent::create(
             registrationId: $registration->id()->value,
             eventId: $registration->eventId(),
             userId: $registration->userId(),
             state: $registration->state(),
-        ));
+        );
+        // Announced once committed: a queued listener must find the registration
+        DB::afterCommit(static fn () => Event::dispatch($registered));
 
         // If confirmed, dispatch confirmation event
         if ($registration->state() === RegistrationState::Confirmed) {
-            Event::dispatch(RegistrationConfirmed::create(
+            $confirmed = RegistrationConfirmed::create(
                 registrationId: $registration->id()->value,
                 eventId: $registration->eventId(),
                 userId: $registration->userId(),
                 source: ConfirmationSource::Registration,
-            ));
+            );
+            DB::afterCommit(static fn () => Event::dispatch($confirmed));
             $this->usage->confirmed($config, ConfirmationSource::Registration);
         } elseif ($registration->state() === RegistrationState::Pending) {
             // Waiting for the staff: counted when it is asked for, never when the staff answers

@@ -32,7 +32,10 @@ return [
         'position' => 'Posición',
         'confirmed_at' => 'Confirmado el',
         'created_at' => 'Fecha de inscripción',
+        'account_gone' => 'Cuenta dada de baja',
         'admin_notes' => 'Notas del administrador',
+        'admin_notes_help' => 'La persona inscrita puede leer estas notas si pide una copia de sus datos. No escribas aquí datos de otras personas.',
+        'admin_notes_anonymized' => 'La cuenta se ha anonimizado: ya no se pueden añadir notas sobre ella.',
         'notes' => 'Notas',
         'form_data' => 'Datos adicionales',
     ],
@@ -127,7 +130,7 @@ return [
         'notification_email' => 'Email de notificación',
         'notification_email_help' => 'Recibe un correo cada vez que alguien se inscribe, con su nombre, su email y el estado de la inscripción. El correo no enlaza al panel.',
         'confirmation_message' => 'Información para los inscritos',
-        'confirmation_message_help' => 'Qué traer, dónde se entra, cómo contactar… Sale en los correos a quien se inscribe (recibida, confirmada, lista de espera, plaza disponible y recordatorio) y en la página del evento, solo para quien está inscrito (confirmado o en lista de espera) y quien lo organiza. Texto con enlaces, hasta :max caracteres. Quien propuso el evento también puede cambiarla desde la página del evento.',
+        'confirmation_message_help' => 'Qué traer, dónde se entra, cómo contactar… Sale en los correos a quien se inscribe (recibida, confirmada, lista de espera, plaza disponible y recordatorio) y en la página del evento, solo para quien está inscrito (confirmado o en lista de espera) y quien lo organiza. Texto con enlaces, hasta :max caracteres. Quien propuso el evento también puede cambiarla desde la página del evento. No se borra con los datos de una persona.',
         'save' => 'Guardar configuración',
         'saved' => 'Configuración guardada',
         'create' => 'Configurar inscripciones',
@@ -143,6 +146,7 @@ return [
 
     // Errors
     'errors' => [
+        'account_unavailable' => 'Tu cuenta ya no está activa.',
         'participant_information_without_registrations' => 'La información para los inscritos solo se puede cambiar mientras el evento tiene las inscripciones activadas.',
         'cannot_edit_participant_information' => 'Solo quien propuso el evento puede cambiar la información para los inscritos.',
         'registration_closed' => 'Las inscripciones están cerradas',

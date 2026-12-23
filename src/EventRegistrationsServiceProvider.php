@@ -14,6 +14,7 @@ use App\Application\Mail\DTOs\MailCategoryDTO;
 use App\Application\Mail\Services\MailSubjectMuteServiceInterface;
 use App\Application\Modules\DTOs\PermissionDTO;
 use App\Application\Modules\DTOs\SlotRegistrationDTO;
+use App\Application\PersonalData\Contracts\PersonalDataSourceInterface;
 use App\Application\Profiles\Contracts\ProfileSectionInterface;
 use App\Application\Profiles\Contracts\ProfileStatInterface;
 use App\Application\Proposals\Contracts\EventProposalRequestInterface;
@@ -37,6 +38,7 @@ use Modules\EventRegistrations\Application\Proposals\RegistrationsProposalReques
 use Modules\EventRegistrations\Application\Services\EventRegistrationServiceInterface;
 use Modules\EventRegistrations\Application\Services\MembershipCheckerInterface;
 use Modules\EventRegistrations\Application\Services\PublishedEventCheckerInterface;
+use Modules\EventRegistrations\Application\Services\RegistrationAccountInterface;
 use Modules\EventRegistrations\Application\Services\RegistrationNotificationServiceInterface;
 use Modules\EventRegistrations\Application\Services\RegistrationQueryServiceInterface;
 use Modules\EventRegistrations\Application\Services\WaitingListServiceInterface;
@@ -63,6 +65,8 @@ use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Models\EventR
 use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Models\EventRegistrationModel;
 use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Repositories\EloquentEventRegistrationConfigRepository;
 use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Repositories\EloquentEventRegistrationRepository;
+use Modules\EventRegistrations\Infrastructure\PersonalData\NotificationAddressesPersonalDataSource;
+use Modules\EventRegistrations\Infrastructure\PersonalData\RegistrationsPersonalDataSource;
 use Modules\EventRegistrations\Infrastructure\Profiles\AttendedEventsProfileStat;
 use Modules\EventRegistrations\Infrastructure\Profiles\PastEventsProfileSection;
 use Modules\EventRegistrations\Infrastructure\Profiles\RegistrationsVisibleOnProfile;
@@ -70,6 +74,7 @@ use Modules\EventRegistrations\Infrastructure\Profiles\UpcomingEventsProfileSect
 use Modules\EventRegistrations\Infrastructure\Services\AssociationMembershipChecker;
 use Modules\EventRegistrations\Infrastructure\Services\EloquentPublishedEventChecker;
 use Modules\EventRegistrations\Infrastructure\Services\EventRegistrationService;
+use Modules\EventRegistrations\Infrastructure\Services\LockedRegistrationAccount;
 use Modules\EventRegistrations\Infrastructure\Services\RegistrationNotificationService;
 use Modules\EventRegistrations\Infrastructure\Services\RegistrationQueryService;
 use Modules\EventRegistrations\Infrastructure\Services\SystemClock;
@@ -161,6 +166,8 @@ final class EventRegistrationsServiceProvider extends ModuleServiceProvider
         );
 
         $this->app->bind(Clock::class, SystemClock::class);
+
+        $this->app->bind(RegistrationAccountInterface::class, LockedRegistrationAccount::class);
 
         // Answered once per request or job: the profile's section and stat ask the same question
         $this->app->scoped(RegistrationsVisibleOnProfile::class);
@@ -495,6 +502,16 @@ final class EventRegistrationsServiceProvider extends ModuleServiceProvider
     public function registerEventProposalRequests(): array
     {
         return [RegistrationsProposalRequest::class];
+    }
+
+    /**
+     * What the module keeps of a person, to hand over and erase (core >= 3.117, core#1055).
+     *
+     * @return list<class-string<PersonalDataSourceInterface>>
+     */
+    public function registerPersonalDataSources(): array
+    {
+        return [RegistrationsPersonalDataSource::class, NotificationAddressesPersonalDataSource::class];
     }
 
     /**

@@ -12,8 +12,17 @@ use Modules\EventRegistrations\Domain\ValueObjects\EventRegistrationId;
 
 final class EventRegistration
 {
+    // What this operation wrote: only that is stored over an existing registration, so one read
+    // before an erasure never brings back what was erased
+    private bool $answersWritten = false;
+
+    private bool $notesWritten = false;
+
+    private bool $adminNotesWritten = false;
+
     /**
      * @param  array<string, mixed>  $formData
+     * @param  array<string, array{label: string, type: string}>  $formQuestions  as read when answering
      */
     public function __construct(
         private readonly EventRegistrationId $id,
@@ -28,6 +37,7 @@ final class EventRegistration
         private ?DateTimeImmutable $cancelledAt = null,
         private readonly ?DateTimeImmutable $createdAt = null,
         private readonly ?DateTimeImmutable $updatedAt = null,
+        private array $formQuestions = [],
     ) {}
 
     public function id(): EventRegistrationId
@@ -61,6 +71,29 @@ final class EventRegistration
     public function formData(): array
     {
         return $this->formData;
+    }
+
+    /**
+     * @return array<string, array{label: string, type: string}>
+     */
+    public function formQuestions(): array
+    {
+        return $this->formQuestions;
+    }
+
+    public function hasNewAnswers(): bool
+    {
+        return $this->answersWritten;
+    }
+
+    public function hasNewNotes(): bool
+    {
+        return $this->notesWritten;
+    }
+
+    public function hasNewAdminNotes(): bool
+    {
+        return $this->adminNotesWritten;
     }
 
     public function notes(): ?string
@@ -183,6 +216,7 @@ final class EventRegistration
     public function updateNotes(?string $notes): void
     {
         $this->notes = $notes;
+        $this->notesWritten = true;
     }
 
     /**
@@ -191,6 +225,7 @@ final class EventRegistration
     public function updateAdminNotes(?string $adminNotes): void
     {
         $this->adminNotes = $adminNotes;
+        $this->adminNotesWritten = true;
     }
 
     /**
@@ -201,6 +236,7 @@ final class EventRegistration
     public function updateFormData(array $formData): void
     {
         $this->formData = $formData;
+        $this->answersWritten = true;
     }
 
     /**
@@ -239,12 +275,16 @@ final class EventRegistration
      * Reactivate a cancelled or rejected registration.
      *
      * @param  array<string, mixed>  $formData
+     * @param  array<string, array{label: string, type: string}>  $formQuestions
      */
-    public function reactivate(RegistrationState $newState, array $formData = [], ?string $notes = null): void
+    public function reactivate(RegistrationState $newState, array $formData = [], ?string $notes = null, array $formQuestions = []): void
     {
         $this->state = $newState;
         $this->formData = $formData;
+        $this->formQuestions = $formQuestions;
         $this->notes = $notes;
+        $this->answersWritten = true;
+        $this->notesWritten = true;
         $this->position = null;
         $this->confirmedAt = null;
         $this->cancelledAt = null;

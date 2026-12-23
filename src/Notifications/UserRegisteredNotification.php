@@ -12,6 +12,7 @@ use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
 use App\Notifications\Support\EditableMailMessage;
 use App\Notifications\Support\LiteralMailLine;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -31,7 +32,7 @@ use Modules\EventRegistrations\Notifications\EditableMails\WaitingListEditableMa
  * (event-registrations#151): «Inscripción recibida» while pending, «Lista de espera» and, when the
  * spot is confirmed at once, the same «Inscripción confirmada» the organisers' confirmation is.
  */
-final class UserRegisteredNotification extends Notification implements HasMailCategory, HasMailSubject, HasSiteNotification, ShouldQueue
+final class UserRegisteredNotification extends Notification implements HasMailCategory, HasMailSubject, HasSiteNotification, ShouldBeEncrypted, ShouldQueue
 {
     use AddsOrganiserMessage;
     use BuildsEditableRegistrationMail;

@@ -5,7 +5,7 @@ summary: Consulta en Ajustes de la cuenta los eventos a los que te has inscrito,
 category: events-and-games
 audience: site
 order: 37
-keywords: [mis inscripciones, mis eventos, a qué me he apuntado, dónde estoy inscrito, próximos eventos, eventos pasados, historial, ajustes de la cuenta, perfil, estado de mi inscripción, puesto en la lista de espera, inscripcines]
+keywords: [mis inscripciones, mis eventos, a qué me he apuntado, dónde estoy inscrito, próximos eventos, eventos pasados, historial, ajustes de la cuenta, perfil, estado de mi inscripción, mis datos, copia de mis datos, puesto en la lista de espera, inscripcines]
 related: [event-registrations.sign-up, event-registrations.cancel, core.account.complete-profile, core.account.mail-preferences]
 ---
 Todas tus inscripciones a eventos están en Ajustes de la cuenta, en una sola lista.
@@ -28,6 +28,10 @@ Cada inscripción muestra el nombre del evento, su fecha y hora, el lugar si lo 
 Pulsa el nombre de un evento para abrir su página. Desde ahí puedes cancelar tu inscripción.
 
 Si aún no te has inscrito en nada, verás "Todavía no te has inscrito en ningún evento." y el enlace **Ver eventos**.
+
+## Tus datos
+
+Si pides una copia de tus datos, salen tus inscripciones con tus respuestas al formulario, tus notas y las que la organización haya escrito sobre ellas. Si se borran tus datos, lo escrito desaparece y la inscripción se queda sin nada que te identifique.
 
 ## Verlas en tu calendario
 

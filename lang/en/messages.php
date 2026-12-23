@@ -32,7 +32,10 @@ return [
         'position' => 'Position',
         'confirmed_at' => 'Confirmed at',
         'created_at' => 'Registration date',
+        'account_gone' => 'Deactivated account',
         'admin_notes' => 'Admin notes',
+        'admin_notes_help' => 'Whoever registered can read these notes by asking for a copy of their data. Do not write data about other people here.',
+        'admin_notes_anonymized' => 'The account has been anonymized: no more notes can be added about it.',
         'notes' => 'Notes',
         'form_data' => 'Additional data',
     ],
@@ -127,7 +130,7 @@ return [
         'notification_email' => 'Notification email',
         'notification_email_help' => 'Receives an email each time someone registers, with their name, their email and the registration status. The email does not link to the panel.',
         'confirmation_message' => 'Information for participants',
-        'confirmation_message_help' => 'What to bring, how to get in, whom to contact… It goes in the mails to whoever registers (received, confirmed, waiting list, spot available and reminder) and on the event page, only for whoever is registered (confirmed or on the waiting list) and its organisers. Text with links, up to :max characters. Whoever proposed the event may also change it from the event page.',
+        'confirmation_message_help' => 'What to bring, how to get in, whom to contact… It goes in the mails to whoever registers (received, confirmed, waiting list, spot available and reminder) and on the event page, only for whoever is registered (confirmed or on the waiting list) and its organisers. Text with links, up to :max characters. Whoever proposed the event may also change it from the event page. It is not erased with a person\'s data.',
         'save' => 'Save configuration',
         'saved' => 'Configuration saved',
         'create' => 'Configure registrations',
@@ -143,6 +146,7 @@ return [
 
     // Errors
     'errors' => [
+        'account_unavailable' => 'Your account is no longer active.',
         'participant_information_without_registrations' => 'The information for participants can only be changed while the event takes registrations.',
         'cannot_edit_participant_information' => 'Only whoever proposed the event may change the information for participants.',
         'registration_closed' => 'Registration is closed',

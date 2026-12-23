@@ -20,6 +20,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Model;
+use Livewire\Attributes\Locked;
 use Modules\EventRegistrations\Application\DTOs\UpdateRegistrationConfigDTO;
 use Modules\EventRegistrations\Application\Services\EventRegistrationServiceInterface;
 use Modules\EventRegistrations\Domain\Repositories\EventRegistrationConfigRepositoryInterface;
@@ -48,6 +49,10 @@ final class RegistrationConfigRelationManager extends RelationManager
 
     /** @var array<string, mixed> */
     public array $configData = [];
+
+    /** The notification address the form was filled with */
+    #[Locked]
+    public ?string $shownNotificationEmail = null;
 
     public static function getTitle(Model $ownerRecord, string $pageClass): string
     {
@@ -85,6 +90,8 @@ final class RegistrationConfigRelationManager extends RelationManager
             'notification_email' => $config->notificationEmail(),
             'confirmation_message' => $config->confirmationMessage(),
         ]);
+
+        $this->shownNotificationEmail = $config->notificationEmail();
     }
 
     public function configForm(Schema $schema): Schema
@@ -206,6 +213,11 @@ final class RegistrationConfigRelationManager extends RelationManager
         $formData = $this->configForm->getState();
         $eventId = $this->getOwnerRecord()->getKey();
 
+        // Left as the form showed it is not a change: an address erased since then stays erased
+        if (array_key_exists('notification_email', $formData) && $formData['notification_email'] === $this->shownNotificationEmail) {
+            unset($formData['notification_email']);
+        }
+
         $service = app(EventRegistrationServiceInterface::class);
         $service->updateConfig(UpdateRegistrationConfigDTO::fromArray([
             'event_id' => $eventId,
@@ -213,6 +225,10 @@ final class RegistrationConfigRelationManager extends RelationManager
             // Who changes the information for participants is logged (never the text)
             'actor_id' => auth()->id(),
         ]));
+
+        $stored = app(EventRegistrationConfigRepositoryInterface::class)->findByEvent($eventId)?->notificationEmail();
+        $this->configData['notification_email'] = $stored;
+        $this->shownNotificationEmail = $stored;
 
         Notification::make()
             ->title(__('event-registrations::messages.config.saved'))

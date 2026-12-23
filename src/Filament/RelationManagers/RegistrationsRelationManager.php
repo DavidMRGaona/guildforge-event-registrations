@@ -31,6 +31,7 @@ use Modules\EventRegistrations\Domain\Exceptions\EventFullException;
 use Modules\EventRegistrations\Domain\Repositories\EventRegistrationRepositoryInterface;
 use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Models\EventRegistrationConfigModel;
 use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Models\EventRegistrationModel;
+use Modules\EventRegistrations\Infrastructure\Services\RegistrationEditor;
 use Modules\EventRegistrations\Policies\RegistrationListAccess;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -100,8 +101,17 @@ final class RegistrationsRelationManager extends RelationManager
                     ->required(),
                 Textarea::make('admin_notes')
                     ->label(__('event-registrations::messages.fields.admin_notes'))
+                    ->helperText(fn (?EventRegistrationModel $record): string => __($this->takesNotes($record)
+                        ? 'event-registrations::messages.fields.admin_notes_help'
+                        : 'event-registrations::messages.fields.admin_notes_anonymized'))
+                    ->disabled(fn (?EventRegistrationModel $record): bool => ! $this->takesNotes($record))
                     ->rows(3),
             ]);
+    }
+
+    private function takesNotes(?EventRegistrationModel $record): bool
+    {
+        return ! $record instanceof EventRegistrationModel || app(RegistrationEditor::class)->takesNotes($record);
     }
 
     /**
@@ -206,6 +216,7 @@ final class RegistrationsRelationManager extends RelationManager
             ->columns([
                 TextColumn::make('user.name')
                     ->label(__('event-registrations::messages.fields.user'))
+                    ->placeholder(__('event-registrations::messages.fields.account_gone'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('user.email')
@@ -313,6 +324,7 @@ final class RegistrationsRelationManager extends RelationManager
                     }),
                 // Editing the state or deleting a confirmed registration may free a spot
                 EditAction::make()
+                    ->using(fn (EventRegistrationModel $record, array $data) => app(RegistrationEditor::class)->save($record, $data))
                     ->after(fn (EventRegistrationModel $record) => $this->fillFreeSpotsAfterChange((string) $record->event_id, $record)),
                 DeleteAction::make()
                     ->after(fn (EventRegistrationModel $record) => $this->fillFreeSpotsAfterChange((string) $record->event_id, $record)),

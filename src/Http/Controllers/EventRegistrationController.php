@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Modules\EventRegistrations\Application\DTOs\RegisterToEventDTO;
 use Modules\EventRegistrations\Application\Services\EventRegistrationServiceInterface;
 use Modules\EventRegistrations\Application\Services\RegistrationQueryServiceInterface;
+use Modules\EventRegistrations\Domain\Exceptions\AccountUnavailableException;
 use Modules\EventRegistrations\Domain\Exceptions\AlreadyRegisteredException;
 use Modules\EventRegistrations\Domain\Exceptions\CannotCancelRegistrationException;
 use Modules\EventRegistrations\Domain\Exceptions\EventFullException;
@@ -148,7 +149,7 @@ final class EventRegistrationController extends Controller
             $registration = $this->registrationService->register(new RegisterToEventDTO(
                 eventId: $eventId,
                 userId: (string) $user->id,
-                formData: $request->validated('form_data', []),
+                formData: $request->formAnswers(),
                 notes: $request->validated('notes'),
             ));
 
@@ -178,6 +179,10 @@ final class EventRegistrationController extends Controller
                 'message' => __('event-registrations::messages.errors.registration_rejected'),
                 'error' => $e->getMessage(),
             ], 422);
+        } catch (AccountUnavailableException) {
+            return response()->json([
+                'message' => __('event-registrations::messages.errors.account_unavailable'),
+            ], 403);
         } catch (MembersOnlyException $e) {
             return response()->json([
                 'message' => __('event-registrations::messages.errors.members_only'),
