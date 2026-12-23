@@ -19,6 +19,8 @@ use App\Application\Profiles\Contracts\ProfileSectionInterface;
 use App\Application\Profiles\Contracts\ProfileStatInterface;
 use App\Application\Proposals\Contracts\EventProposalRequestInterface;
 use App\Application\Surveys\Contracts\SurveySubjectSourceInterface;
+use App\Domain\Events\UserAnonymized;
+use App\Domain\Events\UserDeactivated;
 use App\Filament\Forms\Components\EndSurveyField;
 use App\Filament\Resources\EventResource;
 use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
@@ -83,6 +85,7 @@ use Modules\EventRegistrations\Infrastructure\Surveys\EventSurveySubjectSource;
 use Modules\EventRegistrations\Listeners\AnnounceDeletedEventCancellation;
 use Modules\EventRegistrations\Listeners\NotifyRegistrationManagers;
 use Modules\EventRegistrations\Listeners\PromoteFromWaitingListOnCancellation;
+use Modules\EventRegistrations\Listeners\ReleaseSpotsOfGoneAccount;
 use Modules\EventRegistrations\Listeners\SendRegistrationCancelledEmail;
 use Modules\EventRegistrations\Listeners\SendRegistrationConfirmedEmail;
 use Modules\EventRegistrations\Listeners\SendRegistrationRejectedEmail;
@@ -335,6 +338,12 @@ final class EventRegistrationsServiceProvider extends ModuleServiceProvider
         Event::listen(
             RegistrationRejected::class,
             SendRegistrationRejectedEmail::class
+        );
+
+        // An account that goes frees its spots in the events to come
+        Event::listen(
+            [UserDeactivated::class, UserAnonymized::class],
+            ReleaseSpotsOfGoneAccount::class
         );
 
         // Events are core records: a deletion before the end cancels them as survey subjects

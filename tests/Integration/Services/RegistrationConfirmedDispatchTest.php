@@ -93,6 +93,7 @@ final class RegistrationConfirmedDispatchTest extends TestCase
         );
 
         $this->registrationRepository->method('findFirstInWaitingList')->willReturn($registration);
+        $this->registrationRepository->method('lock')->willReturn($registration);
 
         $this->configRepository
             ->method('findByEventOrDefault')

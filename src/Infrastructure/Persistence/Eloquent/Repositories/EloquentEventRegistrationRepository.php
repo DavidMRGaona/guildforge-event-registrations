@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Repositories;
 
+use App\Application\Services\TimezoneServiceInterface;
 use DateTimeImmutable;
+use Illuminate\Support\Facades\DB;
 use Modules\EventRegistrations\Domain\Entities\EventRegistration;
 use Modules\EventRegistrations\Domain\Enums\RegistrationState;
 use Modules\EventRegistrations\Domain\Exceptions\RegistrationNotFoundException;
@@ -14,6 +16,8 @@ use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Models\EventR
 
 final readonly class EloquentEventRegistrationRepository implements EventRegistrationRepositoryInterface
 {
+    public function __construct(private TimezoneServiceInterface $timezone) {}
+
     public function save(EventRegistration $registration): void
     {
         $model = EventRegistrationModel::query()->find($registration->id()->value)
@@ -145,19 +149,50 @@ final readonly class EloquentEventRegistrationRepository implements EventRegistr
         return ($maxPosition ?? 0) + 1;
     }
 
-    public function findFirstInWaitingList(string $eventId, ?string $excludeRegistrationId = null): ?EventRegistration
+    /**
+     * @param  list<string>  $excludeRegistrationIds
+     */
+    public function findFirstInWaitingList(string $eventId, array $excludeRegistrationIds = []): ?EventRegistration
     {
         $model = EventRegistrationModel::query()
             ->where('event_id', $eventId)
             ->where('state', RegistrationState::WaitingList->value)
-            ->when(
-                $excludeRegistrationId !== null,
-                fn ($query) => $query->where('id', '!=', $excludeRegistrationId),
-            )
+            ->whereKeyNot($excludeRegistrationIds)
             ->orderBy('position')
             ->first();
 
         return $model !== null ? $this->toEntity($model) : null;
+    }
+
+    public function lock(EventRegistrationId $id): ?EventRegistration
+    {
+        $model = EventRegistrationModel::query()->lockForUpdate()->find($id->value);
+
+        return $model !== null ? $this->toEntity($model) : null;
+    }
+
+    /**
+     * @return list<EventRegistration>
+     */
+    public function lockUpcomingByUser(string $userId, DateTimeImmutable $now): array
+    {
+        return array_values(EventRegistrationModel::query()
+            ->where('user_id', $userId)
+            // The table itself: the model hides the events of a proposal taken back
+            ->whereIn('event_id', DB::table('events')->select('id')->where('start_date', '>', $this->timezone->toStorage($now)))
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get()
+            ->map(fn (EventRegistrationModel $model) => $this->toEntity($model))
+            ->all());
+    }
+
+    public function updateWaitingListPosition(EventRegistrationId $id, int $position): void
+    {
+        EventRegistrationModel::query()
+            ->whereKey($id->value)
+            ->where('state', RegistrationState::WaitingList->value)
+            ->update(['position' => $position]);
     }
 
     /**

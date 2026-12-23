@@ -60,12 +60,18 @@ Pulsa **Exportar**, arriba de la tabla, para descargar `inscripciones-(evento).c
 
 Cuando alguien pide una copia de sus datos, salen sus inscripciones con las respuestas del formulario, sus notas y las **Notas del administrador**. Escribe en ellas solo lo necesario y nada sobre otras personas.
 
-Al anonimizar una cuenta se vacían sus respuestas, sus notas y las **Notas del administrador**, y ya no se le pueden añadir. La inscripción, su estado y su plaza se quedan, así que los recuentos y la lista de espera no cambian.
+Al anonimizar una cuenta se vacían sus respuestas, sus notas y las **Notas del administrador**, y ya no se le pueden añadir. En los eventos que ya han empezado o terminado, la inscripción y su estado se quedan, así que los recuentos no cambian.
 
 Si la dirección de esa persona está en el **Email de notificación** de un evento, el campo se vacía y ese evento deja de avisar por correo.
 
 ## La lista de espera
 
 Mientras el evento no ha empezado, cada plaza que se libera pasa sola al primero de la lista, que queda **Confirmado** aunque el evento requiera confirmación manual. Desde el inicio del evento, nadie sube solo: usa **Confirmar** si quieres dar una plaza.
+
+## Cuentas que se dan de baja
+
+Cuando una cuenta se desactiva o se borra, sus inscripciones en los eventos que aún no han empezado quedan en **Cancelado** a los pocos instantes. Si tenía plaza, pasa al primero de la lista de espera. Si esperaba, quienes iban detrás suben un puesto. No se avisa a quien se ha ido, solo a quien recibe la plaza.
+
+Si la persona recupera su cuenta, tiene que volver a inscribirse. Desactivar una cuenta no borra sus respuestas ni sus notas.
 
 [[action:filament.admin.resources.events.index|Ver los eventos]]

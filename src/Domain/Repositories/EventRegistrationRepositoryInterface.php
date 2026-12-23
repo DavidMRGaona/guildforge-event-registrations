@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\EventRegistrations\Domain\Repositories;
 
+use DateTimeImmutable;
 use Modules\EventRegistrations\Domain\Entities\EventRegistration;
 use Modules\EventRegistrations\Domain\Enums\RegistrationState;
 use Modules\EventRegistrations\Domain\ValueObjects\EventRegistrationId;
@@ -72,9 +73,30 @@ interface EventRegistrationRepositoryInterface
     public function getNextWaitingListPosition(string $eventId): int;
 
     /**
-     * Get the first registration in the waiting list (lowest position), skipping the given one.
+     * Get the first registration in the waiting list (lowest position), skipping the given ones.
+     *
+     * @param  list<string>  $excludeRegistrationIds
      */
-    public function findFirstInWaitingList(string $eventId, ?string $excludeRegistrationId = null): ?EventRegistration;
+    public function findFirstInWaitingList(string $eventId, array $excludeRegistrationIds = []): ?EventRegistration;
+
+    /**
+     * Read a registration again, holding its row until the transaction ends.
+     */
+    public function lock(EventRegistrationId $id): ?EventRegistration;
+
+    /**
+     * An account's registrations for the events that have not started at that moment, whatever
+     * their state, holding their rows until the transaction ends. In id order, as an erasure
+     * takes them.
+     *
+     * @return list<EventRegistration>
+     */
+    public function lockUpcomingByUser(string $userId, DateTimeImmutable $now): array;
+
+    /**
+     * Change the place in the waiting list of a registration that is still on it, and nothing else.
+     */
+    public function updateWaitingListPosition(EventRegistrationId $id, int $position): void;
 
     /**
      * Get all registrations in the waiting list ordered by position.

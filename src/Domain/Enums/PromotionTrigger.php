@@ -15,6 +15,9 @@ enum PromotionTrigger: string
     /** The staff rejected a registration. */
     case Rejection = 'rejection';
 
+    /** The account of a confirmed person was deactivated or anonymized. */
+    case AccountGone = 'account_gone';
+
     /** Any other change by the staff (a registration moved to the waiting list, edited or deleted). */
     case StaffChange = 'staff_change';
 }

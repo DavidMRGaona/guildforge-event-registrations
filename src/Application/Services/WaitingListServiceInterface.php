@@ -32,6 +32,7 @@ interface WaitingListServiceInterface
      * Promote the next user from waiting list to confirmed, skipping $excludeRegistrationId.
      * Promotes one person with no capacity check: callers that react to a freed spot
      * use fillFreeSpots(), the capacity-aware entry point, which checks the free spots first.
+     * An account that was deactivated or anonymized is passed over, for the next person.
      * Promotes nobody (returns null) once the event has started. $trigger says what freed the spot,
      * for the usage analytics only.
      */
@@ -43,7 +44,7 @@ interface WaitingListServiceInterface
 
     /**
      * Promote from the waiting list until the free confirmed spots are filled, before the event
-     * starts only. Called whenever a confirmed spot may have been freed, by a user or by the staff.
+     * starts only, passing over the accounts that are gone. Called whenever a confirmed spot may have been freed, by a user or by the staff.
      * $trigger says what freed the spot, for the usage analytics only.
      * $excludeRegistrationId is never promoted (a registration the staff has just moved there).
      * It always renumbers the waiting list afterwards, even when nobody was promoted.

@@ -33,6 +33,8 @@ Después, el botón no se puede pulsar y te dice por qué: "Ha pasado la fecha l
 - Si estabas **Confirmado** y el evento tiene lista de espera, tu plaza pasa al primero de la lista, que recibe un correo si la web envía ese aviso.
 - Si estabas en la lista de espera, quienes iban detrás de ti suben un puesto.
 
+Si das de baja tu cuenta, tus inscripciones en los eventos que aún no han empezado se cancelan solas. Si después la recuperas, tienes que volver a inscribirte.
+
 ## Si algo no sale bien
 
 - **El botón está desactivado y te pide verificar tu email**: "Para cancelar tu inscripción, verifica tu email.". Pulsa **Ver cómo**.
