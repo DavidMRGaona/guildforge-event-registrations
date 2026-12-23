@@ -17,6 +17,7 @@ use Modules\EventRegistrations\Domain\Enums\RegistrationState;
 use Modules\EventRegistrations\Domain\Events\RegistrationConfirmed;
 use Modules\EventRegistrations\Domain\Events\UserRegisteredToEvent;
 use Modules\EventRegistrations\Domain\Events\WaitingListPromoted;
+use Modules\EventRegistrations\Domain\Exceptions\AccountUnavailableException;
 use Modules\EventRegistrations\Domain\Repositories\EventRegistrationConfigRepositoryInterface;
 use Modules\EventRegistrations\Domain\Repositories\EventRegistrationRepositoryInterface;
 use Modules\EventRegistrations\Domain\Services\Clock;
@@ -99,7 +100,19 @@ final readonly class WaitingListService implements WaitingListServiceInterface
             return null;
         }
 
-        return $this->promoteFirstInWaitingList($eventId, $excludeRegistrationId, $trigger, $config);
+        $passedOver = $excludeRegistrationId === null ? [] : [$excludeRegistrationId];
+
+        while (($candidate = $this->registrationRepository->findFirstInWaitingList($eventId, $passedOver)) instanceof EventRegistration) {
+            $promoted = $this->promote($candidate, $trigger, $config);
+
+            if ($promoted instanceof EventRegistrationResponseDTO) {
+                return $promoted;
+            }
+
+            $passedOver[] = $candidate->id()->value;
+        }
+
+        return null;
     }
 
     public function fillFreeSpots(
@@ -107,10 +120,15 @@ final readonly class WaitingListService implements WaitingListServiceInterface
         ?string $excludeRegistrationId = null,
         PromotionTrigger $trigger = PromotionTrigger::StaffChange,
     ): int {
+        // The spots left by accounts that are gone are dealt with here, whoever asked and whether
+        // somebody took them or not: one still marked would later give away a spot the staff keeps free
+        $freedByGoneAccounts = $this->registrationRepository->spotsToHandOut($eventId);
+
         $promoted = $this->promoteWhileThereAreFreeSpots($eventId, $excludeRegistrationId, $trigger);
 
         // Someone may have left the list with no promotion (rejected, deleted, moved): close the gap
         $this->recalculatePositions($eventId);
+        $this->registrationRepository->markSpotsHandedOut($freedByGoneAccounts);
 
         return $promoted;
     }
@@ -125,51 +143,69 @@ final readonly class WaitingListService implements WaitingListServiceInterface
         }
 
         $maxParticipants = $config->participantLimit();
-        // Each promotion takes one person off the list: never more rounds than people waiting
-        $rounds = $this->registrationRepository->countWaitingListByEvent($eventId);
+        // Nobody is looked at twice, whether they get a spot or are passed over: it always ends
+        $seen = $excludeRegistrationId === null ? [] : [$excludeRegistrationId];
         $promoted = 0;
 
+        // The person first and the free spots after: whoever another promotion moved up meanwhile is
+        // either counted here or found out of the list in promote()
         while (
-            $promoted < $rounds
+            ($candidate = $this->registrationRepository->findFirstInWaitingList($eventId, $seen)) instanceof EventRegistration
             && ($maxParticipants === null || $this->registrationRepository->countConfirmedByEvent($eventId) < $maxParticipants)
         ) {
-            if (! $this->promoteFirstInWaitingList($eventId, $excludeRegistrationId, $trigger, $config) instanceof EventRegistrationResponseDTO) {
-                break;
-            }
+            $seen[] = $candidate->id()->value;
 
-            $promoted++;
+            if ($this->promote($candidate, $trigger, $config) instanceof EventRegistrationResponseDTO) {
+                $promoted++;
+            }
         }
 
         return $promoted;
     }
 
-    private function promoteFirstInWaitingList(
-        string $eventId,
-        ?string $excludeRegistrationId,
+    /**
+     * Gives the spot to one person of the waiting list. Null when they cannot have it, for the
+     * next one to be tried: their account is gone, or they are no longer waiting.
+     */
+    private function promote(
+        EventRegistration $candidate,
         PromotionTrigger $trigger,
         EventRegistrationConfig $config,
     ): ?EventRegistrationResponseDTO {
-        $registration = $this->registrationRepository->findFirstInWaitingList($eventId, $excludeRegistrationId);
+        $registration = DB::transaction(function () use ($candidate): ?EventRegistration {
+            // The account first, as an erasure takes it: see RegistrationAccountInterface. Two
+            // promotions at once meet here too, since both start with the same person
+            try {
+                $this->accounts->hold($candidate->userId());
+            } catch (AccountUnavailableException) {
+                return null;
+            }
+
+            $registration = $this->registrationRepository->lock($candidate->id());
+
+            if (! $registration instanceof EventRegistration || ! $registration->canBePromoted()) {
+                return null;
+            }
+
+            $registration->promoteFromWaitingList();
+            $this->registrationRepository->save($registration);
+
+            return $registration;
+        });
 
         if (! $registration instanceof EventRegistration) {
             return null;
         }
 
-        $previousPosition = $registration->position() ?? 1;
-
-        // Promote to confirmed
-        $registration->promoteFromWaitingList();
-        $this->registrationRepository->save($registration);
-
         // Recalculate positions for remaining waiting list
-        $this->recalculatePositions($eventId);
+        $this->recalculatePositions($registration->eventId());
 
         // Dispatch events
         Event::dispatch(WaitingListPromoted::create(
             registrationId: $registration->id()->value,
             eventId: $registration->eventId(),
             userId: $registration->userId(),
-            previousPosition: $previousPosition,
+            previousPosition: $candidate->position() ?? 1,
         ));
 
         Event::dispatch(RegistrationConfirmed::create(
@@ -217,8 +253,8 @@ final readonly class WaitingListService implements WaitingListServiceInterface
         $position = 1;
         foreach ($waitingList as $registration) {
             if ($registration->position() !== $position) {
-                $registration->updatePosition($position);
-                $this->registrationRepository->save($registration);
+                // Only the place: this row may have been read before its person got a spot or left
+                $this->registrationRepository->updateWaitingListPosition($registration->id(), $position);
             }
             $position++;
         }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\EventRegistrations\Tests\Integration\PersonalData;
 
 use App\Application\Services\UserServiceInterface;
+use App\Domain\Events\UserAnonymized;
 use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Closure;
@@ -12,12 +13,15 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Modules\EventRegistrations\Application\DTOs\RegisterToEventDTO;
 use Modules\EventRegistrations\Application\Services\EventRegistrationServiceInterface;
+use Modules\EventRegistrations\Application\Services\WaitingListServiceInterface;
 use Modules\EventRegistrations\Domain\Enums\RegistrationState;
 use Modules\EventRegistrations\Domain\Exceptions\AccountUnavailableException;
 use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Models\EventRegistrationConfigModel;
 use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Models\EventRegistrationModel;
+use Modules\EventRegistrations\Infrastructure\Services\GoneAccountRegistrations;
 use Modules\EventRegistrations\Infrastructure\Services\RegistrationEditor;
 use PHPUnit\Framework\Attributes\RequiresEnvironmentVariable;
 use Tests\Support\Modules\ModuleTestCase;
@@ -63,7 +67,7 @@ final class ErasureRaceTest extends ModuleTestCase
             'start_date' => now()->addWeek(),
             'end_date' => now()->addWeek()->addHours(4),
         ]);
-        EventRegistrationConfigModel::query()->create(['event_id' => $this->event->id, 'registration_enabled' => true]);
+        EventRegistrationConfigModel::query()->create(['event_id' => $this->event->id, 'registration_enabled' => true, 'max_participants' => 1]);
         $this->user = UserModel::factory()->create();
     }
 
@@ -120,6 +124,47 @@ final class ErasureRaceTest extends ModuleTestCase
         } catch (AccountUnavailableException) {
             $this->assertSame(0, EventRegistrationModel::query()->count());
         }
+    }
+
+    public function test_the_waiting_list_waits_for_the_erasure_and_then_passes_the_person_over(): void
+    {
+        $this->waiting($this->user, 1);
+        $next = $this->waiting(UserModel::factory()->create(), 2);
+        $fill = fn (): int => $this->app->make(WaitingListServiceInterface::class)->fillFreeSpots($this->event->id);
+        $this->startAnonymizing();
+
+        $this->assertWaitsFor('for no key update', $fill);
+        // Without the release that follows the erasure: here the waiting list meets the account alone
+        Event::fake([UserAnonymized::class]);
+        DB::commit();
+
+        $this->assertSame(1, $this->onSecond($fill));
+        $this->assertSame(RegistrationState::Confirmed, $next->refresh()->state);
+        $this->assertSame(RegistrationState::WaitingList, EventRegistrationModel::query()->where('user_id', $this->user->id)->sole()->state);
+    }
+
+    public function test_releasing_the_spots_waits_for_whatever_holds_the_account(): void
+    {
+        $registration = $this->waiting($this->user, 1);
+        DB::beginTransaction();
+        $this->user->forceFill(['deleted_at' => now()])->saveQuietly();
+        $release = fn () => $this->app->make(GoneAccountRegistrations::class)->release($this->user->id);
+
+        $this->assertWaitsFor('for no key update', $release);
+        DB::commit();
+        $this->onSecond($release);
+
+        $this->assertSame(RegistrationState::Cancelled, $registration->refresh()->state);
+    }
+
+    private function waiting(UserModel $user, int $position): EventRegistrationModel
+    {
+        return EventRegistrationModel::query()->create([
+            'event_id' => $this->event->id,
+            'user_id' => $user->id,
+            'state' => RegistrationState::WaitingList,
+            'position' => $position,
+        ]);
     }
 
     /** The whole anonymization, left uncommitted: its row locks stay held */

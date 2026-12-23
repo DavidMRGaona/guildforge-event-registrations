@@ -15,4 +15,10 @@ interface RegistrationAccountInterface
      * @throws AccountUnavailableException when the account was deactivated or anonymized
      */
     public function hold(string $userId): void;
+
+    /**
+     * Holds the account like hold(), and says whether it is gone: deactivated, anonymized or
+     * deleted for good.
+     */
+    public function holdGone(string $userId): bool;
 }

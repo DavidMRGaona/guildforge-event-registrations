@@ -17,14 +17,19 @@ final readonly class LockedRegistrationAccount implements RegistrationAccountInt
 {
     public function hold(string $userId): void
     {
+        if ($this->holdGone($userId)) {
+            throw AccountUnavailableException::cannotRegister($userId);
+        }
+    }
+
+    public function holdGone(string $userId): bool
+    {
         $account = UserModel::query()
             ->withTrashed()
             ->whereKey($userId)
             ->lock('for no key update')
             ->first(['id', 'anonymized_at', 'deleted_at']);
 
-        if ($account === null || $account->anonymized_at !== null || $account->deleted_at !== null) {
-            throw AccountUnavailableException::cannotRegister($userId);
-        }
+        return $account === null || $account->anonymized_at !== null || $account->deleted_at !== null;
     }
 }

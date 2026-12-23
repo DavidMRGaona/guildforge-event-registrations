@@ -66,6 +66,8 @@ final class RegistrationsPersonalDataSourceTest extends PersonalDataSourceTestCa
             self::TABLE => [
                 'id', 'event_id', 'user_id', 'state', 'position', 'form_data', 'form_questions', 'notes', 'admin_notes',
                 'confirmed_at', 'cancelled_at', 'reminder_sent_at', 'created_at', 'updated_at',
+                // Not handed over: whether the spot it freed was given to somebody, which says nothing of the person
+                'spot_to_hand_out',
             ],
             // The notification address has its own source. The rest is the event's content
             'event_registrations_configs' => [

@@ -26,6 +26,7 @@ use Modules\EventRegistrations\Domain\Enums\RegistrationState;
  * @property Carbon|null $confirmed_at
  * @property Carbon|null $cancelled_at
  * @property Carbon|null $reminder_sent_at
+ * @property bool $spot_to_hand_out
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read EventModel $event
@@ -55,6 +56,7 @@ final class EventRegistrationModel extends Model
         'confirmed_at',
         'cancelled_at',
         'reminder_sent_at',
+        'spot_to_hand_out',
     ];
 
     /**
@@ -70,6 +72,7 @@ final class EventRegistrationModel extends Model
             'confirmed_at' => 'datetime',
             'cancelled_at' => 'datetime',
             'reminder_sent_at' => 'datetime',
+            'spot_to_hand_out' => 'boolean',
         ];
     }
 

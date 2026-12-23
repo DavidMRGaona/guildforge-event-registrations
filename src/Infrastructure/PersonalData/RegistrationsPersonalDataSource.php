@@ -24,9 +24,9 @@ use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Models\EventR
  * person wrote when signing up and the organisers' notes about them. Registrations are always made
  * with an account, so an address with no account has none.
  *
- * Erasing empties what was written and keeps the registration, its state and its place, so counts
- * and waiting lists do not change. The account id stays: once the account is anonymized it names
- * nobody.
+ * Erasing empties what was written and keeps the registration, its state and its place. Leaving the
+ * events still to come is not part of it: GoneAccountRegistrations does that once the account is
+ * gone. The account id stays: once the account is anonymized it names nobody.
  */
 final readonly class RegistrationsPersonalDataSource implements PersonalDataSourceInterface
 {
