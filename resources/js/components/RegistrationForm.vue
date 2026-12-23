@@ -140,7 +140,7 @@ function handleSubmit(): void {
                         :id="field.name"
                         :model-value="formData[field.name] ?? ''"
                         :options="optionsOf(field)"
-                        :placeholder="`${t('common.select')}...`"
+                        :placeholder="t('eventRegistrationsForm.choose')"
                         :error="errors[field.name] ?? ''"
                         :described-by="errors[field.name] ? errorIdOf(field.name) : undefined"
                         @update:model-value="setChoice(field.name, $event)"
