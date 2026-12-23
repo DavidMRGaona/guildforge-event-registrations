@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\EventRegistrations\Notifications;
 
+use App\Domain\Profiles\PublicName;
 use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use App\Notifications\Support\LiteralMailLine;
@@ -93,6 +94,6 @@ final class AdminNewRegistrationNotification extends Notification implements Sho
      */
     private function registrantName(): string
     {
-        return $this->user->display_name ?? $this->user->name;
+        return PublicName::isMissing($this->user->display_name) ? $this->user->name : (string) $this->user->display_name;
     }
 }

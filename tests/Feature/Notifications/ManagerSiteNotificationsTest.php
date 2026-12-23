@@ -24,6 +24,7 @@ use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Models\EventR
 use Modules\EventRegistrations\Notifications\AdminNewRegistrationNotification;
 use Modules\EventRegistrations\Notifications\NewRegistrationToManageNotification;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Support\Authorization\CreatesUsersWithPermissions;
 use Tests\Support\Modules\InteractsWithModulePanel;
 use Tests\Support\Modules\ModuleTestCase;
@@ -156,6 +157,19 @@ final class ManagerSiteNotificationsTest extends ModuleTestCase
         $this->register($event, UserModel::factory()->create(['name' => 'Ana López', 'display_name' => 'Ana']), RegistrationState::Confirmed);
 
         $this->assertSame('Ana se inscribió en "Jornada de rol"', app(SiteNotificationServiceInterface::class)->latest($manager, 1)[0]->title);
+    }
+
+    #[TestWith(['   '])]
+    #[TestWith(["\u{A0}"])]
+    #[TestWith(["\t\u{A0}\u{3000} "])]
+    public function test_the_account_name_stands_in_for_a_blank_public_name(string $blank): void
+    {
+        $manager = $this->editorWithPermissions(self::MANAGER_PERMISSIONS);
+        $event = $this->upcomingEvent(['title' => 'Jornada de rol']);
+
+        $this->register($event, UserModel::factory()->create(['name' => 'Ana López', 'display_name' => $blank]), RegistrationState::Confirmed);
+
+        $this->assertSame('Ana López se inscribió en "Jornada de rol"', app(SiteNotificationServiceInterface::class)->latest($manager, 1)[0]->title);
     }
 
     /**

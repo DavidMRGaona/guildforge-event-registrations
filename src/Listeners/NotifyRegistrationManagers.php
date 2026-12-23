@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\EventRegistrations\Listeners;
 
+use App\Domain\Profiles\PublicName;
 use App\Infrastructure\Authorization\Services\PermissionHolderFinder;
 use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
@@ -36,7 +37,7 @@ final readonly class NotifyRegistrationManagers
             eventId: $event->eventId,
             registrationId: $event->registrationId,
             registrantId: $event->userId,
-            registrantName: $registrant->display_name ?? $registrant->name,
+            registrantName: PublicName::isMissing($registrant->display_name) ? $registrant->name : (string) $registrant->display_name,
             state: $event->state,
             position: $event->position,
         );
