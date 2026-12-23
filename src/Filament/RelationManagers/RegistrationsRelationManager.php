@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Modules\EventRegistrations\Filament\RelationManagers;
 
 use App\Application\Services\TimezoneServiceInterface;
+use App\Filament\Actions\RowDetailsAction;
 use App\Filament\Concerns\HasKnowledgeGuideAction;
 use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -217,10 +219,15 @@ final class RegistrationsRelationManager extends RelationManager
                 TextColumn::make('user.name')
                     ->label(__('event-registrations::messages.fields.user'))
                     ->placeholder(__('event-registrations::messages.fields.account_gone'))
+                    ->wrap()
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('user.email')
                     ->label(__('event-registrations::messages.fields.email'))
+                    // An address has no spaces to break at: the panel theme compiles this class
+                    ->wrap()
+                    ->extraAttributes(['class' => '[overflow-wrap:anywhere]'])
+                    ->visibleFrom('xl')
                     ->searchable()
                     ->toggleable(),
                 TextColumn::make('state')
@@ -231,16 +238,20 @@ final class RegistrationsRelationManager extends RelationManager
                     ->sortable(),
                 TextColumn::make('position')
                     ->label(__('event-registrations::messages.fields.position'))
+                    ->alignCenter()
+                    ->visibleFrom('md')
                     ->sortable()
                     ->toggleable(),
                 TextColumn::make('confirmed_at')
                     ->label(__('event-registrations::messages.fields.confirmed_at'))
                     ->dateTime('d/m/Y H:i')
+                    ->visibleFrom('2xl')
                     ->sortable()
                     ->toggleable(),
                 TextColumn::make('created_at')
                     ->label(__('event-registrations::messages.fields.created_at'))
                     ->dateTime('d/m/Y H:i')
+                    ->visibleFrom('md')
                     ->sortable(),
             ])
             ->filters([
@@ -258,76 +269,80 @@ final class RegistrationsRelationManager extends RelationManager
                 $this->knowledgeGuideAction('event-registrations.panel.manage-registrations'),
             ]))
             ->recordActions([
-                Action::make('confirm')
-                    ->authorize('update')
-                    ->label(__('event-registrations::messages.actions.confirm'))
-                    ->icon('heroicon-o-check-circle')
-                    ->color('success')
-                    ->visible(fn (EventRegistrationModel $record): bool => $record->state->canBeConfirmed())
-                    ->requiresConfirmation()
-                    ->modalHeading(__('event-registrations::messages.actions.confirm'))
-                    ->modalDescription(__('event-registrations::messages.modal.confirm_description'))
-                    ->modalSubmitActionLabel(__('event-registrations::messages.actions.confirm'))
-                    ->action(function (EventRegistrationModel $record): void {
-                        $service = resolve(EventRegistrationServiceInterface::class);
+                // One menu, an icon wide: labelled actions pushed the table past its container
+                ActionGroup::make([
+                    RowDetailsAction::make(),
+                    Action::make('confirm')
+                        ->authorize('update')
+                        ->label(__('event-registrations::messages.actions.confirm'))
+                        ->icon('heroicon-o-check-circle')
+                        ->color('success')
+                        ->visible(fn (EventRegistrationModel $record): bool => $record->state->canBeConfirmed())
+                        ->requiresConfirmation()
+                        ->modalHeading(__('event-registrations::messages.actions.confirm'))
+                        ->modalDescription(__('event-registrations::messages.modal.confirm_description'))
+                        ->modalSubmitActionLabel(__('event-registrations::messages.actions.confirm'))
+                        ->action(function (EventRegistrationModel $record): void {
+                            $service = resolve(EventRegistrationServiceInterface::class);
 
-                        try {
-                            $service->confirm((string) $record->id);
-                        } catch (EventFullException) {
-                            Notification::make()->title(__('event-registrations::messages.notifications.event_full'))->warning()->send();
+                            try {
+                                $service->confirm((string) $record->id);
+                            } catch (EventFullException) {
+                                Notification::make()->title(__('event-registrations::messages.notifications.event_full'))->warning()->send();
 
-                            return;
-                        }
+                                return;
+                            }
 
-                        Notification::make()
-                            ->title(__('event-registrations::messages.notifications.confirmed'))
-                            ->success()
-                            ->send();
-                    }),
-                Action::make('reject')
-                    ->authorize('update')
-                    ->label(__('event-registrations::messages.actions.reject'))
-                    ->icon('heroicon-o-x-circle')
-                    ->color('danger')
-                    ->visible(fn (EventRegistrationModel $record): bool => $record->state->canBeRejected())
-                    ->requiresConfirmation()
-                    ->modalHeading(__('event-registrations::messages.actions.reject'))
-                    ->modalDescription(__('event-registrations::messages.modal.reject_description'))
-                    ->modalSubmitActionLabel(__('event-registrations::messages.actions.reject'))
-                    ->action(function (EventRegistrationModel $record): void {
-                        $service = resolve(EventRegistrationServiceInterface::class);
-                        $service->reject((string) $record->id);
+                            Notification::make()
+                                ->title(__('event-registrations::messages.notifications.confirmed'))
+                                ->success()
+                                ->send();
+                        }),
+                    Action::make('reject')
+                        ->authorize('update')
+                        ->label(__('event-registrations::messages.actions.reject'))
+                        ->icon('heroicon-o-x-circle')
+                        ->color('danger')
+                        ->visible(fn (EventRegistrationModel $record): bool => $record->state->canBeRejected())
+                        ->requiresConfirmation()
+                        ->modalHeading(__('event-registrations::messages.actions.reject'))
+                        ->modalDescription(__('event-registrations::messages.modal.reject_description'))
+                        ->modalSubmitActionLabel(__('event-registrations::messages.actions.reject'))
+                        ->action(function (EventRegistrationModel $record): void {
+                            $service = resolve(EventRegistrationServiceInterface::class);
+                            $service->reject((string) $record->id);
 
-                        Notification::make()
-                            ->title(__('event-registrations::messages.notifications.rejected'))
-                            ->success()
-                            ->send();
-                    }),
-                Action::make('move_to_waiting')
-                    ->authorize('update')
-                    ->label(__('event-registrations::messages.actions.move_to_waiting'))
-                    ->icon('heroicon-o-clock')
-                    ->color('warning')
-                    ->visible(fn (EventRegistrationModel $record): bool => $record->state === RegistrationState::Confirmed)
-                    ->requiresConfirmation()
-                    ->modalHeading(__('event-registrations::messages.actions.move_to_waiting'))
-                    ->modalDescription(__('event-registrations::messages.modal.move_to_waiting_description'))
-                    ->modalSubmitActionLabel(__('event-registrations::messages.actions.move_to_waiting'))
-                    ->action(function (EventRegistrationModel $record): void {
-                        $service = resolve(EventRegistrationServiceInterface::class);
-                        $service->moveToWaitingList((string) $record->id);
+                            Notification::make()
+                                ->title(__('event-registrations::messages.notifications.rejected'))
+                                ->success()
+                                ->send();
+                        }),
+                    Action::make('move_to_waiting')
+                        ->authorize('update')
+                        ->label(__('event-registrations::messages.actions.move_to_waiting'))
+                        ->icon('heroicon-o-clock')
+                        ->color('warning')
+                        ->visible(fn (EventRegistrationModel $record): bool => $record->state === RegistrationState::Confirmed)
+                        ->requiresConfirmation()
+                        ->modalHeading(__('event-registrations::messages.actions.move_to_waiting'))
+                        ->modalDescription(__('event-registrations::messages.modal.move_to_waiting_description'))
+                        ->modalSubmitActionLabel(__('event-registrations::messages.actions.move_to_waiting'))
+                        ->action(function (EventRegistrationModel $record): void {
+                            $service = resolve(EventRegistrationServiceInterface::class);
+                            $service->moveToWaitingList((string) $record->id);
 
-                        Notification::make()
-                            ->title(__('event-registrations::messages.notifications.moved_to_waiting'))
-                            ->success()
-                            ->send();
-                    }),
-                // Editing the state or deleting a confirmed registration may free a spot
-                EditAction::make()
-                    ->using(fn (EventRegistrationModel $record, array $data) => app(RegistrationEditor::class)->save($record, $data))
-                    ->after(fn (EventRegistrationModel $record) => $this->fillFreeSpotsAfterChange((string) $record->event_id, $record)),
-                DeleteAction::make()
-                    ->after(fn (EventRegistrationModel $record) => $this->fillFreeSpotsAfterChange((string) $record->event_id, $record)),
+                            Notification::make()
+                                ->title(__('event-registrations::messages.notifications.moved_to_waiting'))
+                                ->success()
+                                ->send();
+                        }),
+                    // Editing the state or deleting a confirmed registration may free a spot
+                    EditAction::make()
+                        ->using(fn (EventRegistrationModel $record, array $data) => app(RegistrationEditor::class)->save($record, $data))
+                        ->after(fn (EventRegistrationModel $record) => $this->fillFreeSpotsAfterChange((string) $record->event_id, $record)),
+                    DeleteAction::make()
+                        ->after(fn (EventRegistrationModel $record) => $this->fillFreeSpotsAfterChange((string) $record->event_id, $record)),
+                ]),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
