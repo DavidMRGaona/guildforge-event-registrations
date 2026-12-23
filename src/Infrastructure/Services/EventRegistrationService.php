@@ -132,6 +132,7 @@ final readonly class EventRegistrationService implements EventRegistrationServic
                 $dto->formData,
                 $existing, // Pass existing registration to reactivate if cancelled
                 $config,
+                $dto->notes,
             );
         }
 

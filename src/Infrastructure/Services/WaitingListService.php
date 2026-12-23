@@ -42,8 +42,9 @@ final readonly class WaitingListService implements WaitingListServiceInterface
         array $formData = [],
         ?EventRegistration $existingRegistration = null,
         ?EventRegistrationConfig $config = null,
+        ?string $notes = null,
     ): EventRegistrationResponseDTO {
-        return DB::transaction(function () use ($eventId, $userId, $formData, $existingRegistration, $config): EventRegistrationResponseDTO {
+        return DB::transaction(function () use ($eventId, $userId, $formData, $existingRegistration, $config, $notes): EventRegistrationResponseDTO {
             // The account first, as an erasure takes it: see RegistrationAccountInterface
             $this->accounts->hold($userId);
 
@@ -52,7 +53,7 @@ final readonly class WaitingListService implements WaitingListServiceInterface
             // Reactivate existing cancelled/rejected registration or create new one
             if ($existingRegistration instanceof EventRegistration && $existingRegistration->state()->isFinal()) {
                 $registration = $existingRegistration;
-                $registration->reactivate(RegistrationState::WaitingList, $formData, formQuestions: $config?->askedQuestions() ?? []);
+                $registration->reactivate(RegistrationState::WaitingList, $formData, $notes, $config?->askedQuestions() ?? []);
                 $registration->updatePosition($position);
             } else {
                 $registration = new EventRegistration(
@@ -62,6 +63,7 @@ final readonly class WaitingListService implements WaitingListServiceInterface
                     state: RegistrationState::WaitingList,
                     position: $position,
                     formData: $formData,
+                    notes: $notes,
                     formQuestions: $config?->askedQuestions() ?? [],
                 );
             }
