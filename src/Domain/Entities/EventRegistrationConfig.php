@@ -7,10 +7,14 @@ namespace Modules\EventRegistrations\Domain\Entities;
 use App\Domain\Text\ParticipantInformation;
 use DateTimeImmutable;
 use InvalidArgumentException;
+use Modules\EventRegistrations\Domain\Enums\AnswerProblem;
 use Modules\EventRegistrations\Domain\Enums\CancellationClosedReason;
 
 final class EventRegistrationConfig
 {
+    /** What the page sends for a ticked box */
+    private const string TICKED = '1';
+
     private bool $notificationEmailWritten = false;
 
     /**
@@ -345,6 +349,69 @@ final class EventRegistrationConfig
         }
 
         return $questions;
+    }
+
+    /**
+     * What is wrong with the answers to the event's form, by field name: see problemsIn().
+     *
+     * @param  array<mixed>  $answers
+     * @return array<int|string, AnswerProblem>
+     */
+    public function answerProblems(array $answers): array
+    {
+        return self::problemsIn($this->customFields, $answers);
+    }
+
+    /**
+     * A required question left unanswered, or an answer a list does not offer. Empty when the
+     * answers are fine. Read as tolerantly as questionsIn(), and with the page's own rules
+     * (RegistrationForm.vue).
+     *
+     * @param  array<mixed>  $fields
+     * @param  array<mixed>  $answers
+     * @return array<int|string, AnswerProblem>
+     */
+    public static function problemsIn(array $fields, array $answers): array
+    {
+        $problems = [];
+
+        foreach ($fields as $field) {
+            if (! is_array($field) || ! is_string($field['name'] ?? null)) {
+                continue;
+            }
+
+            $name = $field['name'];
+            $type = $field['type'] ?? null;
+            $answer = $answers[$name] ?? null;
+            $answered = $type === 'checkbox' ? $answer === self::TICKED : ! in_array($answer, [null, ''], true);
+
+            if (! $answered) {
+                if ((bool) ($field['required'] ?? false)) {
+                    $problems[$name] = AnswerProblem::Missing;
+                }
+            } elseif ($type === 'select' && ! in_array($answer, self::optionsOf($field), true)) {
+                $problems[$name] = AnswerProblem::NotOffered;
+            }
+        }
+
+        return $problems;
+    }
+
+    /**
+     * The options of a list as the page sends them: text, without the spaces around it that the
+     * request loses on its way here.
+     *
+     * @param  array<mixed>  $field
+     * @return list<string>
+     */
+    private static function optionsOf(array $field): array
+    {
+        $options = is_array($field['options'] ?? null) ? $field['options'] : [];
+
+        return array_values(array_map(
+            static fn (bool|float|int|string $option): string => mb_trim((string) $option),
+            array_filter($options, is_scalar(...)),
+        ));
     }
 
     /**

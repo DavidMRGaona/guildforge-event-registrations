@@ -146,6 +146,7 @@ return [
 
     // Errors
     'errors' => [
+        'invalid_answers' => 'Check the answers marked in the form.',
         'account_unavailable' => 'Your account is no longer active.',
         'participant_information_without_registrations' => 'The information for participants can only be changed while the event takes registrations.',
         'cannot_edit_participant_information' => 'Only whoever proposed the event may change the information for participants.',
@@ -171,6 +172,8 @@ return [
 
     // Validation
     'validation' => [
+        'answer_required' => 'This field is required.',
+        'answer_not_offered' => 'Choose one of the options offered.',
         'form_data_array' => 'Form data must be valid',
         'notes_max' => 'Notes cannot exceed 500 characters',
     ],

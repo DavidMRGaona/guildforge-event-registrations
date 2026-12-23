@@ -1,17 +1,20 @@
 <script setup lang="ts">
 import { FormCheckbox, FormSelect } from '@/components/form';
 import LoadingSpinner from '@/components/ui/LoadingSpinner.vue';
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { CustomField, RegistrationFormData } from '../types/registration';
 
 interface Props {
     customFields: CustomField[];
     loading?: boolean;
+    /** What the server refused, by field name: shown where the form's own errors are */
+    serverErrors?: Record<string, string>;
 }
 
 const props = withDefaults(defineProps<Props>(), {
     loading: false,
+    serverErrors: () => ({}),
 });
 
 const emit = defineEmits<{
@@ -24,6 +27,14 @@ const { t } = useI18n();
 const formData = ref<Record<string, string>>({});
 const notes = ref('');
 const errors = ref<Record<string, string>>({});
+
+watch(
+    () => props.serverErrors,
+    (serverErrors) => {
+        errors.value = { ...serverErrors };
+    },
+    { immediate: true }
+);
 
 // Initialize form data with empty values
 props.customFields.forEach((field) => {

@@ -146,6 +146,7 @@ return [
 
     // Errors
     'errors' => [
+        'invalid_answers' => 'Revisa las respuestas marcadas en el formulario.',
         'account_unavailable' => 'Tu cuenta ya no está activa.',
         'participant_information_without_registrations' => 'La información para los inscritos solo se puede cambiar mientras el evento tiene las inscripciones activadas.',
         'cannot_edit_participant_information' => 'Solo quien propuso el evento puede cambiar la información para los inscritos.',
@@ -171,6 +172,8 @@ return [
 
     // Validation
     'validation' => [
+        'answer_required' => 'Este campo es obligatorio.',
+        'answer_not_offered' => 'Elige una de las opciones que se ofrecen.',
         'form_data_array' => 'Los datos del formulario deben ser válidos',
         'notes_max' => 'Las notas no pueden superar los 500 caracteres',
     ],

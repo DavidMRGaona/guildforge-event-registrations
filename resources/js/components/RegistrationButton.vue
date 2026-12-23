@@ -79,6 +79,8 @@ const loading = ref(false);
 const configLoading = ref(!props.initialConfig);
 const error = ref<string | null>(null);
 const showForm = ref(false);
+// What the server refused of the form, by field name
+const answerErrors = ref<Record<string, string>>({});
 const showCancelConfirm = ref(false);
 
 // Use Inertia's shared auth data to check authentication
@@ -271,11 +273,27 @@ async function fetchRegistration(): Promise<void> {
     }
 }
 
+const ANSWER_PREFIX = 'form_data.';
+
+function answerErrorsIn(errors: Record<string, string[]> | undefined): Record<string, string> {
+    const byField: Record<string, string> = {};
+
+    for (const [key, messages] of Object.entries(errors ?? {})) {
+        const message = messages[0];
+        if (key.startsWith(ANSWER_PREFIX) && message !== undefined) {
+            byField[key.slice(ANSWER_PREFIX.length)] = message;
+        }
+    }
+
+    return byField;
+}
+
 async function handleRegister(formData: RegistrationFormData): Promise<void> {
     if (mustVerifyEmail.value) return;
 
     loading.value = true;
     error.value = null;
+    answerErrors.value = {};
 
     try {
         const response = await fetch(`/eventos/${resolvedEventId.value}/inscripcion`, {
@@ -303,6 +321,13 @@ async function handleRegister(formData: RegistrationFormData): Promise<void> {
 
         if (!response.ok) {
             error.value = data.message;
+            const refused = answerErrorsIn(data.errors);
+            if (Object.keys(refused).length > 0) {
+                // The form may have changed since the page was opened: show it as it is now
+                await fetchStatus();
+                showForm.value = true;
+                answerErrors.value = refused;
+            }
             return;
         }
 
@@ -314,6 +339,12 @@ async function handleRegister(formData: RegistrationFormData): Promise<void> {
     } finally {
         loading.value = false;
     }
+}
+
+function closeForm(): void {
+    showForm.value = false;
+    answerErrors.value = {};
+    error.value = null;
 }
 
 // Whoever proposed the event saved its information for participants: the page shows it at once
@@ -426,8 +457,9 @@ onMounted(async () => {
             v-if="showForm && config"
             :custom-fields="config.custom_fields"
             :loading="loading"
+            :server-errors="answerErrors"
             @submit="handleRegister"
-            @cancel="showForm = false"
+            @cancel="closeForm"
         />
 
         <!-- Main action button -->

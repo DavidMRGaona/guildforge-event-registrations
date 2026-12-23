@@ -12,11 +12,13 @@ use Illuminate\Http\Request;
 use Modules\EventRegistrations\Application\DTOs\RegisterToEventDTO;
 use Modules\EventRegistrations\Application\Services\EventRegistrationServiceInterface;
 use Modules\EventRegistrations\Application\Services\RegistrationQueryServiceInterface;
+use Modules\EventRegistrations\Domain\Enums\AnswerProblem;
 use Modules\EventRegistrations\Domain\Exceptions\AccountUnavailableException;
 use Modules\EventRegistrations\Domain\Exceptions\AlreadyRegisteredException;
 use Modules\EventRegistrations\Domain\Exceptions\CannotCancelRegistrationException;
 use Modules\EventRegistrations\Domain\Exceptions\EventFullException;
 use Modules\EventRegistrations\Domain\Exceptions\EventNotFoundException;
+use Modules\EventRegistrations\Domain\Exceptions\InvalidAnswersException;
 use Modules\EventRegistrations\Domain\Exceptions\MembersOnlyException;
 use Modules\EventRegistrations\Domain\Exceptions\RegistrationClosedException;
 use Modules\EventRegistrations\Domain\Exceptions\RegistrationNotFoundException;
@@ -179,6 +181,8 @@ final class EventRegistrationController extends Controller
                 'message' => __('event-registrations::messages.errors.registration_rejected'),
                 'error' => $e->getMessage(),
             ], 422);
+        } catch (InvalidAnswersException $e) {
+            return $this->invalidAnswers($e);
         } catch (AccountUnavailableException) {
             return response()->json([
                 'message' => __('event-registrations::messages.errors.account_unavailable'),
@@ -191,6 +195,26 @@ final class EventRegistrationController extends Controller
         } catch (EventNotFoundException) {
             return $this->eventNotFound();
         }
+    }
+
+    /**
+     * The shape of a validation error, so the form shows each message next to its question.
+     */
+    private function invalidAnswers(InvalidAnswersException $exception): JsonResponse
+    {
+        $errors = [];
+
+        foreach ($exception->problems as $field => $problem) {
+            $errors["form_data.{$field}"] = [match ($problem) {
+                AnswerProblem::Missing => __('event-registrations::messages.validation.answer_required'),
+                AnswerProblem::NotOffered => __('event-registrations::messages.validation.answer_not_offered'),
+            }];
+        }
+
+        return response()->json([
+            'message' => __('event-registrations::messages.errors.invalid_answers'),
+            'errors' => $errors,
+        ], 422);
     }
 
     /**

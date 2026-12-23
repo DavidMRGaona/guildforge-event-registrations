@@ -194,7 +194,7 @@ Un pase desde la lista de espera registra **dos** eventos, a propósito: `promot
 
 ## Frontend
 
-`RegistrationButton` se inyecta en la ficha del evento (slot `event-detail-actions`) e incluye `RegistrationStatus` y `RegistrationForm`. Si la configuración del evento tiene campos personalizados (`custom_fields`), el botón pide esos datos antes de inscribir y los envía como `form_data`; el panel todavía no permite definirlos.
+`RegistrationButton` se inyecta en la ficha del evento (slot `event-detail-actions`) e incluye `RegistrationStatus` y `RegistrationForm`. Si la configuración del evento tiene campos personalizados (`custom_fields`), el botón pide esos datos antes de inscribir y los envía como `form_data`; el panel todavía no permite definirlos. El servidor exige los campos obligatorios y comprueba que la respuesta a una lista es una de sus opciones (`EventRegistrationConfig::answerProblems()`), también al entrar en la lista de espera. Si rechaza alguna, la página muestra el mensaje junto a su campo.
 
 Con una inscripción activa (pendiente, confirmada o en lista de espera), el botón ofrece cancelarla mientras `can_cancel` es `true`, aunque las inscripciones ya estén cerradas; cuando ya no se puede cancelar, el botón sigue visible pero desactivado y dice por qué (el evento ya ha terminado, ya ha comenzado o ha pasado la fecha límite de cancelación, según `cancellation_closed_reason`), igual que en las partidas, y `RegistrationStatus` sigue indicando el estado de la inscripción.
 
@@ -246,7 +246,7 @@ Las rutas `/eventos/{eventId}/inscripcion…` responden 404 con «Evento no enco
 
 Las inscripciones que recibe el usuario nunca incluyen las notas internas del panel (`admin_notes`). Cada elemento de `/mis-inscripciones` lleva además `event` con `id`, `title`, `slug`, `start_date`, `end_date`, `location` y `url` (la ficha del evento), o `null` si el evento no está publicado.
 
-`POST` responde 201 si crea la inscripción, 403 si el evento es solo para socios y el usuario no lo es, y 422 si las inscripciones están cerradas (con «El evento ya ha comenzado» cuando la causa es el inicio del evento), el evento está completo o el usuario ya está inscrito.
+`POST` responde 201 si crea la inscripción, 403 si el evento es solo para socios y el usuario no lo es, y 422 si las inscripciones están cerradas (con «El evento ya ha comenzado» cuando la causa es el inicio del evento), el evento está completo, el usuario ya está inscrito o falta una respuesta obligatoria o no es una de las ofrecidas (con `errors`, una entrada `form_data.<campo>` por respuesta).
 
 `DELETE` responde 200 si cancela la inscripción (también la plaza en lista de espera), 404 si el usuario no está inscrito y 422 si ha pasado la fecha límite de cancelación o el evento ya ha comenzado.
 
