@@ -119,3 +119,27 @@ describe('RegistrationForm text field', () => {
         );
     });
 });
+
+describe('RegistrationForm answers the server refuses', () => {
+    it('shows each one next to its question until the form is sent again', async () => {
+        const form = mountForm([
+            { name: 'nickname', label: 'Apodo', type: 'text', required: true },
+            shirtSize,
+        ]);
+        await form.get('#nickname').setValue('Ana');
+        await form.getComponent(FormSelect).vm.$emit('update:modelValue', 'M');
+
+        await form.setProps({ serverErrors: { shirt_size: 'Elige otra.' } });
+
+        const button = form.get('#shirt_size');
+        expect(button.attributes('aria-invalid')).toBe('true');
+        expect(form.get(`#${button.attributes('aria-describedby')}`).text()).toBe('Elige otra.');
+        expect(form.get('#nickname').attributes('aria-invalid')).toBeUndefined();
+        expect(form.get<HTMLInputElement>('#nickname').element.value).toBe('Ana');
+
+        await form.get('form').trigger('submit');
+
+        expect(form.text()).not.toContain('Elige otra.');
+        expect(submitted(form)).toEqual({ form_data: { nickname: 'Ana', shirt_size: 'M' } });
+    });
+});

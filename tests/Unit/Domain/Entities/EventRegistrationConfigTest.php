@@ -8,6 +8,7 @@ use App\Domain\Text\ParticipantInformation;
 use DateTimeImmutable;
 use InvalidArgumentException;
 use Modules\EventRegistrations\Domain\Entities\EventRegistrationConfig;
+use Modules\EventRegistrations\Domain\Enums\AnswerProblem;
 use Modules\EventRegistrations\Domain\Enums\CancellationClosedReason;
 use PHPUnit\Framework\TestCase;
 
@@ -440,5 +441,25 @@ final class EventRegistrationConfigTest extends TestCase
 
             $this->assertNull($config->confirmationMessage());
         }
+    }
+
+    public function test_answers_are_checked_as_far_as_a_field_written_by_hand_can_be_read(): void
+    {
+        // The column is written by hand: pieces missing, a name with a dot, a numeric one
+        $fields = [
+            ['label' => 'Sin nombre', 'required' => true],
+            'nada',
+            ['name' => 'phone.home', 'required' => true],
+            ['name' => '7', 'type' => 'select', 'options' => [1, ['x'], 2]],
+            ['name' => 'closed', 'type' => 'select'],
+            ['name' => 'free', 'type' => 'text', 'options' => ['A']],
+        ];
+
+        $this->assertSame(['phone.home' => AnswerProblem::Missing], EventRegistrationConfig::problemsIn($fields, []));
+        $this->assertSame([], EventRegistrationConfig::problemsIn($fields, ['phone.home' => '0', '7' => '2', 'free' => 'B']));
+        $this->assertSame(
+            [7 => AnswerProblem::NotOffered, 'closed' => AnswerProblem::NotOffered],
+            EventRegistrationConfig::problemsIn($fields, ['phone.home' => 'x', '7' => '3', 'closed' => 'x']),
+        );
     }
 }

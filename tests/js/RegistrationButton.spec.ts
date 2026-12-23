@@ -1,7 +1,8 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import RegistrationButton from '../../resources/js/components/RegistrationButton.vue';
-import type { RegistrationConfig } from '../../resources/js/types/registration';
+import type { CustomField, RegistrationConfig } from '../../resources/js/types/registration';
+import { page } from './support/page';
 
 const guideVisible = vi.hoisted(() => ({ value: true }));
 
@@ -174,5 +175,106 @@ describe('RegistrationButton information for participants', () => {
         await button.get('textarea').setValue('abcdef');
         expect(button.text()).toContain('6 / 5');
         expect(button.get('button[type="submit"]').attributes('disabled')).toBeDefined();
+    });
+});
+
+describe('RegistrationButton answers the server refuses', () => {
+    const nickname: CustomField = {
+        name: 'nickname',
+        label: 'Apodo',
+        type: 'text',
+        required: true,
+    };
+
+    function serve(status: RegistrationConfig, refusal: unknown): void {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn((url: string, options?: RequestInit) => {
+                if (options?.method === 'POST') {
+                    return Promise.resolve(new Response(JSON.stringify(refusal), { status: 422 }));
+                }
+                const data = url.endsWith('/estado') ? status : null;
+
+                return Promise.resolve(new Response(JSON.stringify({ data }), { status: 200 }));
+            })
+        );
+    }
+
+    beforeEach(() => {
+        page.props = { auth: { user: { id: 'user-1' } } };
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it('opens the form as it is now, with each message next to its question', async () => {
+        // The question was added after this page was opened
+        serve(config({ custom_fields: [nickname] }), {
+            message: 'Revisa las respuestas marcadas en el formulario.',
+            errors: { 'form_data.nickname': ['Este campo es obligatorio.'] },
+        });
+        const button = mountButton(config());
+        await flushPromises();
+
+        await button.get('button').trigger('click');
+        await flushPromises();
+
+        const input = button.get('#nickname');
+        expect(input.attributes('aria-invalid')).toBe('true');
+        expect(button.get(`#${input.attributes('aria-describedby')}`).text()).toBe(
+            'Este campo es obligatorio.'
+        );
+        expect(button.text()).toContain('Revisa las respuestas marcadas en el formulario.');
+    });
+
+    it('keeps the form and what was typed when the event cannot be read again', async () => {
+        const size: CustomField = { ...nickname, name: 'size', label: 'Talla' };
+        vi.stubGlobal(
+            'fetch',
+            vi.fn((url: string, options?: RequestInit) => {
+                if (options?.method === 'POST') {
+                    const errors = { 'form_data.size': ['Elige una de las opciones.'] };
+
+                    return Promise.resolve(
+                        new Response(JSON.stringify({ message: 'Revisa.', errors }), {
+                            status: 422,
+                        })
+                    );
+                }
+
+                return Promise.resolve(
+                    url.endsWith('/estado')
+                        ? new Response('', { status: 500 })
+                        : new Response(JSON.stringify({ data: null }), { status: 200 })
+                );
+            })
+        );
+        const button = mountButton(config({ custom_fields: [nickname, size] }));
+        await flushPromises();
+        await button.get('button').trigger('click');
+        await button.get('#nickname').setValue('Ana');
+        await button.get('#size').setValue('XXL');
+        await button.get('#notes').setValue('Llego a las siete');
+
+        await button.get('form').trigger('submit');
+        await flushPromises();
+
+        expect(button.get<HTMLInputElement>('#nickname').element.value).toBe('Ana');
+        expect(button.get<HTMLInputElement>('#size').element.value).toBe('XXL');
+        expect(button.get<HTMLTextAreaElement>('#notes').element.value).toBe('Llego a las siete');
+        expect(button.text()).toContain('Elige una de las opciones.');
+    });
+
+    it('opens no form when the refusal is not about the answers', async () => {
+        serve(config(), { message: 'El evento está completo.' });
+        const button = mountButton(config());
+        await flushPromises();
+
+        await button.get('button').trigger('click');
+        await flushPromises();
+
+        expect(button.text()).toContain('El evento está completo.');
+        expect(button.find('form').exists()).toBe(false);
     });
 });

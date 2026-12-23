@@ -29,6 +29,7 @@ use Modules\EventRegistrations\Domain\Events\UserUnregisteredFromEvent;
 use Modules\EventRegistrations\Domain\Exceptions\AlreadyRegisteredException;
 use Modules\EventRegistrations\Domain\Exceptions\CannotCancelRegistrationException;
 use Modules\EventRegistrations\Domain\Exceptions\EventFullException;
+use Modules\EventRegistrations\Domain\Exceptions\InvalidAnswersException;
 use Modules\EventRegistrations\Domain\Exceptions\InvalidRegistrationTransitionException;
 use Modules\EventRegistrations\Domain\Exceptions\MembersOnlyException;
 use Modules\EventRegistrations\Domain\Exceptions\RegistrationClosedException;
@@ -125,7 +126,16 @@ final readonly class EventRegistrationService implements EventRegistrationServic
             if ($config->hasWaitingListLimit() && $currentWaiting >= $config->maxWaitingList()) {
                 throw EventFullException::waitingListFull($dto->eventId);
             }
+        }
 
+        // Last of all: whoever cannot sign up anyway is told why, not asked to correct the form
+        $problems = $config->answerProblems($dto->formData);
+
+        if ($problems !== []) {
+            throw InvalidAnswersException::forEvent($dto->eventId, $problems);
+        }
+
+        if ($state === RegistrationState::WaitingList) {
             return $this->waitingListService->addToWaitingList(
                 $dto->eventId,
                 $dto->userId,
