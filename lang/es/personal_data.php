@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 return [
+    'unpublished_event' => 'Evento sin publicar',
     'registrations' => [
         'label' => 'Inscripciones a eventos',
         'categories' => [

@@ -12,6 +12,7 @@ use App\Application\PersonalData\DTOs\PersonalDataRecordDTO;
 use App\Application\Services\TimezoneServiceInterface;
 use App\Domain\PersonalData\PersonalDataLegalBasis;
 use App\Domain\PersonalData\ValueObjects\PersonalDataSubject;
+use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Modules\EventRegistrations\Domain\Entities\EventRegistrationConfig;
@@ -159,16 +160,33 @@ final readonly class RegistrationsPersonalDataSource implements PersonalDataSour
     }
 
     /**
+     * Null for a proposal its author took back, hidden from every query: nothing of it is read.
+     */
+    private function eventOf(EventRegistrationModel $registration): ?EventModel
+    {
+        $event = $registration->getRelationValue('event');
+
+        return $event instanceof EventModel ? $event : null;
+    }
+
+    private function titleOf(?EventModel $event): string
+    {
+        return $event instanceof EventModel ? $event->title : __('event-registrations::personal_data.unpublished_event');
+    }
+
+    /**
      * @param  list<array{question: string, answer: string|bool}>  $answers
      * @return array<string, mixed>
      */
     private function row(EventRegistrationModel $registration, array $answers): array
     {
+        $event = $this->eventOf($registration);
+
         return [
             'id' => $registration->id,
             'event_id' => $registration->event_id,
-            'event_title' => $registration->event->title,
-            'event_starts_at' => $this->timezone->iso($registration->event->start_date),
+            'event_title' => $this->titleOf($event),
+            'event_starts_at' => $this->timezone->iso($event?->start_date),
             'state' => $registration->state->value,
             'waiting_list_position' => $registration->position,
             'registered_at' => $this->timezone->iso($registration->created_at),
@@ -186,8 +204,9 @@ final readonly class RegistrationsPersonalDataSource implements PersonalDataSour
      */
     private function record(EventRegistrationModel $registration, array $answers): PersonalDataRecordDTO
     {
+        $event = $this->eventOf($registration);
         $instants = [
-            'event_date' => $registration->event->start_date,
+            'event_date' => $event?->start_date,
             'registered_at' => $registration->created_at,
             'confirmed_at' => $registration->confirmed_at,
             'cancelled_at' => $registration->cancelled_at,
@@ -220,7 +239,7 @@ final readonly class RegistrationsPersonalDataSource implements PersonalDataSour
             $fields[$this->freeLabel($fields, $answer['question'])] = $value;
         }
 
-        return new PersonalDataRecordDTO($registration->event->title, $fields);
+        return new PersonalDataRecordDTO($this->titleOf($event), $fields);
     }
 
     /**

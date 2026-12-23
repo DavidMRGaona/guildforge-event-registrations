@@ -6,6 +6,7 @@ namespace Modules\EventRegistrations\Tests\Feature\PersonalData;
 
 use App\Application\PersonalData\Contracts\PersonalDataSourceInterface;
 use App\Application\PersonalData\DTOs\PersonalDataExportDTO;
+use App\Domain\Proposals\Enums\ProposalStatus;
 use App\Domain\PersonalData\PersonalDataErasureOutcome;
 use App\Domain\PersonalData\ValueObjects\PersonalDataSubject;
 use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
@@ -209,6 +210,25 @@ final class RegistrationsPersonalDataSourceTest extends PersonalDataSourceTestCa
         $this->assertSame('Debe una cuota', $registration['organisation_notes']);
         $this->assertSame('Jornada de rol', $export->records[0]->title);
         $this->assertContains('Debe una cuota', $export->records[0]->fields);
+    }
+
+    public function test_an_event_whose_proposal_was_withdrawn_is_handed_over_without_its_title_or_date(): void
+    {
+        $user = UserModel::factory()->create();
+        $event = $this->event(['title' => 'Borrador retirado']);
+        $this->registrationOf($user, $event, ['notes' => 'Llego tarde']);
+        $event->forceFill(['proposal_status' => ProposalStatus::Draft, 'submitted_at' => null])->save();
+
+        $export = $this->exportOf($user);
+
+        $registration = $export->data['registrations'][0];
+        $this->assertSame($event->id, $registration['event_id']);
+        $this->assertSame('Evento sin publicar', $registration['event_title']);
+        $this->assertNull($registration['event_starts_at']);
+        $this->assertSame('Evento sin publicar', $export->records[0]->title);
+        $this->assertArrayNotHasKey('Fecha del evento', $export->records[0]->fields);
+        $this->assertContains('Llego tarde', $export->records[0]->fields);
+        $this->assertStringNotContainsString('Borrador retirado', (string) json_encode([$export->data, $export->records]));
     }
 
     public function test_erasing_empties_what_was_written_and_keeps_the_place(): void

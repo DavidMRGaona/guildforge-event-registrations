@@ -11,6 +11,7 @@ use App\Application\PersonalData\DTOs\PersonalDataExportDTO;
 use App\Application\PersonalData\DTOs\PersonalDataRecordDTO;
 use App\Domain\PersonalData\PersonalDataLegalBasis;
 use App\Domain\PersonalData\ValueObjects\PersonalDataSubject;
+use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Models\EventRegistrationConfigModel;
@@ -64,12 +65,16 @@ final readonly class NotificationAddressesPersonalDataSource implements Personal
         $records = [];
 
         foreach ($configs as $config) {
+            // Null for a proposal its author took back: nothing of it is read, its title included
+            $event = $config->getRelationValue('event');
+            $title = $event instanceof EventModel ? $event->title : __('event-registrations::personal_data.unpublished_event');
+
             $data[] = [
                 'event_id' => $config->event_id,
-                'event_title' => $config->event->title,
+                'event_title' => $title,
                 'email' => (string) $config->notification_email,
             ];
-            $records[] = new PersonalDataRecordDTO($config->event->title, [
+            $records[] = new PersonalDataRecordDTO($title, [
                 __(self::PREFIX.'field') => (string) $config->notification_email,
             ]);
         }

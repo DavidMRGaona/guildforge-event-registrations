@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\EventRegistrations\Tests\Feature\PersonalData;
 
 use App\Application\PersonalData\Contracts\PersonalDataSourceInterface;
+use App\Domain\Proposals\Enums\ProposalStatus;
 use App\Domain\PersonalData\PersonalDataErasureOutcome;
 use App\Domain\PersonalData\ValueObjects\PersonalDataSubject;
 use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
@@ -58,6 +59,23 @@ final class NotificationAddressesPersonalDataSourceTest extends PersonalDataSour
         );
         $this->assertSame('Jornada de rol', $export->records[0]->title);
         $this->assertContains(' Ana@Example.ORG ', $export->records[0]->fields);
+    }
+
+    public function test_an_event_whose_proposal_was_withdrawn_is_handed_over_without_its_title(): void
+    {
+        $event = $this->configWith('ana@example.org', 'Borrador de otra persona');
+        // As ProposalService::withdraw() leaves it: a draft never sent, hidden from every query
+        $event->forceFill(['proposal_status' => ProposalStatus::Draft, 'submitted_at' => null])->save();
+        $subject = PersonalDataSubject::forEmail('ana@example.org');
+
+        $export = $this->personalDataSource()->exportFor($subject);
+
+        $this->assertSame(
+            [['event_id' => $event->id, 'event_title' => 'Evento sin publicar', 'email' => 'ana@example.org']],
+            $export->data['notification_addresses'],
+        );
+        $this->assertSame('Evento sin publicar', $export->records[0]->title);
+        $this->assertStringNotContainsString('Borrador de otra persona', (string) json_encode([$export->data, $export->records]));
     }
 
     public function test_erasing_takes_the_address_away_and_leaves_the_rest_of_the_event(): void

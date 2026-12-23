@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Modules\EventRegistrations\Infrastructure\Services;
 
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Modules\EventRegistrations\Application\DTOs\EventRegistrationResponseDTO;
+use Modules\EventRegistrations\Application\Services\RegistrationAccountInterface;
 use Modules\EventRegistrations\Application\Services\WaitingListServiceInterface;
 use Modules\EventRegistrations\Domain\Entities\EventRegistration;
 use Modules\EventRegistrations\Domain\Entities\EventRegistrationConfig;
@@ -28,6 +30,7 @@ final readonly class WaitingListService implements WaitingListServiceInterface
         private EventRegistrationConfigRepositoryInterface $configRepository,
         private Clock $clock,
         private RegistrationUsage $usage,
+        private RegistrationAccountInterface $accounts,
     ) {}
 
     /**
@@ -40,40 +43,46 @@ final readonly class WaitingListService implements WaitingListServiceInterface
         ?EventRegistration $existingRegistration = null,
         ?EventRegistrationConfig $config = null,
     ): EventRegistrationResponseDTO {
-        $position = $this->registrationRepository->getNextWaitingListPosition($eventId);
+        return DB::transaction(function () use ($eventId, $userId, $formData, $existingRegistration, $config): EventRegistrationResponseDTO {
+            // The account first, as an erasure takes it: see RegistrationAccountInterface
+            $this->accounts->hold($userId);
 
-        // Reactivate existing cancelled/rejected registration or create new one
-        if ($existingRegistration instanceof EventRegistration && $existingRegistration->state()->isFinal()) {
-            $registration = $existingRegistration;
-            $registration->reactivate(RegistrationState::WaitingList, $formData, formQuestions: $config?->askedQuestions() ?? []);
-            $registration->updatePosition($position);
-        } else {
-            $registration = new EventRegistration(
-                id: EventRegistrationId::generate(),
-                eventId: $eventId,
-                userId: $userId,
-                state: RegistrationState::WaitingList,
+            $position = $this->registrationRepository->getNextWaitingListPosition($eventId);
+
+            // Reactivate existing cancelled/rejected registration or create new one
+            if ($existingRegistration instanceof EventRegistration && $existingRegistration->state()->isFinal()) {
+                $registration = $existingRegistration;
+                $registration->reactivate(RegistrationState::WaitingList, $formData, formQuestions: $config?->askedQuestions() ?? []);
+                $registration->updatePosition($position);
+            } else {
+                $registration = new EventRegistration(
+                    id: EventRegistrationId::generate(),
+                    eventId: $eventId,
+                    userId: $userId,
+                    state: RegistrationState::WaitingList,
+                    position: $position,
+                    formData: $formData,
+                    formQuestions: $config?->askedQuestions() ?? [],
+                );
+            }
+
+            $this->registrationRepository->save($registration);
+
+            $registered = UserRegisteredToEvent::create(
+                registrationId: $registration->id()->value,
+                eventId: $registration->eventId(),
+                userId: $registration->userId(),
+                state: $registration->state(),
                 position: $position,
-                formData: $formData,
-                formQuestions: $config?->askedQuestions() ?? [],
             );
-        }
+            // Announced once committed: a queued listener must find the registration
+            DB::afterCommit(static fn () => Event::dispatch($registered));
 
-        $this->registrationRepository->save($registration);
+            // Only the web gets here: the staff moves people with moveToWaitingList()
+            $this->usage->waitlisted($config);
 
-        // Dispatch domain event
-        Event::dispatch(UserRegisteredToEvent::create(
-            registrationId: $registration->id()->value,
-            eventId: $registration->eventId(),
-            userId: $registration->userId(),
-            state: $registration->state(),
-            position: $position,
-        ));
-
-        // Only the web gets here: the staff moves people with moveToWaitingList()
-        $this->usage->waitlisted($config);
-
-        return EventRegistrationResponseDTO::fromEntity($registration);
+            return EventRegistrationResponseDTO::fromEntity($registration);
+        });
     }
 
     public function promoteNext(

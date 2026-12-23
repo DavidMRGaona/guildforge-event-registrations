@@ -38,6 +38,7 @@ use Modules\EventRegistrations\Application\Proposals\RegistrationsProposalReques
 use Modules\EventRegistrations\Application\Services\EventRegistrationServiceInterface;
 use Modules\EventRegistrations\Application\Services\MembershipCheckerInterface;
 use Modules\EventRegistrations\Application\Services\PublishedEventCheckerInterface;
+use Modules\EventRegistrations\Application\Services\RegistrationAccountInterface;
 use Modules\EventRegistrations\Application\Services\RegistrationNotificationServiceInterface;
 use Modules\EventRegistrations\Application\Services\RegistrationQueryServiceInterface;
 use Modules\EventRegistrations\Application\Services\WaitingListServiceInterface;
@@ -73,6 +74,7 @@ use Modules\EventRegistrations\Infrastructure\Profiles\UpcomingEventsProfileSect
 use Modules\EventRegistrations\Infrastructure\Services\AssociationMembershipChecker;
 use Modules\EventRegistrations\Infrastructure\Services\EloquentPublishedEventChecker;
 use Modules\EventRegistrations\Infrastructure\Services\EventRegistrationService;
+use Modules\EventRegistrations\Infrastructure\Services\LockedRegistrationAccount;
 use Modules\EventRegistrations\Infrastructure\Services\RegistrationNotificationService;
 use Modules\EventRegistrations\Infrastructure\Services\RegistrationQueryService;
 use Modules\EventRegistrations\Infrastructure\Services\SystemClock;
@@ -164,6 +166,8 @@ final class EventRegistrationsServiceProvider extends ModuleServiceProvider
         );
 
         $this->app->bind(Clock::class, SystemClock::class);
+
+        $this->app->bind(RegistrationAccountInterface::class, LockedRegistrationAccount::class);
 
         // Answered once per request or job: the profile's section and stat ask the same question
         $this->app->scoped(RegistrationsVisibleOnProfile::class);

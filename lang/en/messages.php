@@ -146,6 +146,7 @@ return [
 
     // Errors
     'errors' => [
+        'account_unavailable' => 'Your account is no longer active.',
         'participant_information_without_registrations' => 'The information for participants can only be changed while the event takes registrations.',
         'cannot_edit_participant_information' => 'Only whoever proposed the event may change the information for participants.',
         'registration_closed' => 'Registration is closed',
