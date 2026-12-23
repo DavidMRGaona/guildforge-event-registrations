@@ -59,15 +59,24 @@ final class RegistrationsPersonalDataSourceTest extends PersonalDataSourceTestCa
         return [self::TABLE];
     }
 
-    public function test_every_table_of_the_module_is_accounted_for(): void
+    public function test_every_table_and_column_of_the_module_is_accounted_for(): void
     {
         $covered = [
-            self::TABLE,
-            // The notification address (its own source); the rest is the event's content
-            'event_registrations_configs',
-            // Ids of events only
-            'event_registrations_survey_ends',
-            'event_registrations_activity_ends',
+            // This source: what was written and the registration itself, all handed over
+            self::TABLE => [
+                'id', 'event_id', 'user_id', 'state', 'position', 'form_data', 'form_questions', 'notes', 'admin_notes',
+                'confirmed_at', 'cancelled_at', 'reminder_sent_at', 'created_at', 'updated_at',
+            ],
+            // The notification address has its own source. The rest is the event's content
+            'event_registrations_configs' => [
+                'event_id', 'registration_enabled', 'max_participants', 'waiting_list_enabled', 'max_waiting_list',
+                'registration_opens_at', 'registration_closes_at', 'cancellation_deadline', 'requires_confirmation',
+                'requires_payment', 'members_only', 'custom_fields', 'confirmation_message', 'notification_email',
+                'created_at', 'updated_at',
+            ],
+            // Ids of events and when
+            'event_registrations_survey_ends' => ['event_id', 'announced_at'],
+            'event_registrations_activity_ends' => ['event_id', 'ends_at', 'announced_at'],
         ];
 
         $tables = array_values(array_filter(
@@ -75,7 +84,11 @@ final class RegistrationsPersonalDataSourceTest extends PersonalDataSourceTestCa
             static fn (string $table): bool => str_starts_with($table, 'event_registrations_'),
         ));
 
-        $this->assertEqualsCanonicalizing($covered, $tables, 'A new table needs a source or a reason why it holds nothing about a person.');
+        $this->assertEqualsCanonicalizing(array_keys($covered), $tables, 'A new table needs a source or a reason why it holds nothing about a person.');
+
+        foreach ($covered as $table => $columns) {
+            $this->assertEqualsCanonicalizing($columns, DB::getSchemaBuilder()->getColumnListing($table), "A new column of {$table} needs a source or a reason why it holds nothing about a person.");
+        }
     }
 
     public function test_the_answers_carry_the_questions_as_they_were_read(): void
@@ -118,6 +131,24 @@ final class RegistrationsPersonalDataSourceTest extends PersonalDataSourceTestCa
 
         $this->assertSame(RegistrationState::WaitingList->value, $export->data['registrations'][0]['state']);
         $this->assertSame([['question' => 'Alergias', 'answer' => 'Frutos secos']], $export->data['registrations'][0]['answers']);
+    }
+
+    public function test_signing_up_again_keeps_the_questions_read_that_time(): void
+    {
+        $event = $this->eventAsking([['name' => 'diet', 'label' => 'Alergias', 'type' => 'text', 'required' => false]]);
+        $user = UserModel::factory()->create();
+
+        $this->assertSignsUpAgainWith($event, $user, RegistrationState::Confirmed);
+    }
+
+    public function test_joining_the_waiting_list_again_keeps_the_questions_read_that_time(): void
+    {
+        $event = $this->eventAsking([['name' => 'diet', 'label' => 'Alergias', 'type' => 'text', 'required' => false]], maxParticipants: 1);
+        // Somebody holds the only spot
+        $this->registrationOf(UserModel::factory()->create(), $event);
+        $user = UserModel::factory()->create();
+
+        $this->assertSignsUpAgainWith($event, $user, RegistrationState::WaitingList);
     }
 
     public function test_an_older_registration_takes_the_questions_of_today_and_never_shows_a_key(): void
@@ -264,6 +295,25 @@ final class RegistrationsPersonalDataSourceTest extends PersonalDataSourceTestCa
 
         $this->assertTrue($this->personalDataSource()->exportFor($subject)->isEmpty());
         $this->assertSame(PersonalDataErasureOutcome::Erased, DB::transaction(fn () => $this->personalDataSource()->eraseFor($subject))->outcome);
+    }
+
+    /**
+     * Signs up, cancels and signs up again with the question reworded, then rewords it once more:
+     * the copy shows the question as read the second time.
+     */
+    private function assertSignsUpAgainWith(EventModel $event, UserModel $user, RegistrationState $expected): void
+    {
+        $service = $this->app->make(EventRegistrationServiceInterface::class);
+        $service->register(new RegisterToEventDTO(eventId: $event->id, userId: $user->id, formData: ['diet' => 'Ninguna']));
+        $service->cancel($event->id, $user->id);
+        $this->ask($event, [['name' => 'diet', 'label' => '¿Qué no puedes comer?', 'type' => 'text', 'required' => false]]);
+        $service->register(new RegisterToEventDTO(eventId: $event->id, userId: $user->id, formData: ['diet' => 'Frutos secos']));
+        $this->ask($event, [['name' => 'diet', 'label' => 'Dieta', 'type' => 'text', 'required' => false]]);
+
+        $registration = $this->exportOf($user)->data['registrations'][0];
+
+        $this->assertSame($expected->value, $registration['state']);
+        $this->assertSame([['question' => '¿Qué no puedes comer?', 'answer' => 'Frutos secos']], $registration['answers']);
     }
 
     private function exportOf(UserModel $user): PersonalDataExportDTO
