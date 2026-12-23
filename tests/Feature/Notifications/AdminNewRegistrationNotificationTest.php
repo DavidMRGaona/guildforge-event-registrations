@@ -12,6 +12,7 @@ use Modules\EventRegistrations\Domain\Entities\EventRegistration;
 use Modules\EventRegistrations\Domain\Enums\RegistrationState;
 use Modules\EventRegistrations\Domain\ValueObjects\EventRegistrationId;
 use Modules\EventRegistrations\Notifications\AdminNewRegistrationNotification;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Support\Modules\ModuleTestCase;
 
 /**
@@ -47,9 +48,13 @@ final class AdminNewRegistrationNotificationTest extends ModuleTestCase
         $this->assertSame('Public Name', $notification->toArray($this->mailbox())['user_name']);
     }
 
-    public function test_the_account_name_stands_in_when_there_is_no_public_name(): void
+    #[TestWith([null])]
+    #[TestWith(['   '])]
+    #[TestWith(["\u{A0}"])]
+    #[TestWith(["\t\u{A0}\u{3000} "])]
+    public function test_the_account_name_stands_in_when_there_is_no_public_name(?string $none): void
     {
-        $registrant = UserModel::factory()->create(['name' => 'Account Name', 'display_name' => null]);
+        $registrant = UserModel::factory()->create(['name' => 'Account Name', 'display_name' => $none]);
 
         $body = implode("\n", $this->mailFor($registrant)->introLines);
 
