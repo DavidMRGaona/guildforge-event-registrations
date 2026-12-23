@@ -38,7 +38,7 @@ Están en el menú **⋯**, al final de la fila.
 | **Confirmar** | Inscripción **Pendiente** o en **Lista de espera** | Le da plaza si queda alguna libre. Con el evento lleno se niega: "No quedan plazas libres: el evento está completo.". Si venía de la lista de espera, quienes iban detrás suben un puesto. | "Inscripción confirmada: (evento)" |
 | **Rechazar** | Inscripción **Pendiente**, **Confirmado** o en **Lista de espera** | La rechaza. Si tenía plaza, pasa al primero de la lista de espera. | "Inscripción rechazada: (evento)" |
 | **Mover a lista de espera** | Inscripción **Confirmado** | La pone al final de la cola. Su plaza pasa a quien ya esperaba. | Ninguno |
-| **Editar** | Siempre, con el permiso **Editar inscripciones** | Cambia el **Estado** y las **Notas del administrador**, que la persona puede leer si pide una copia de sus datos. | Ninguno |
+| **Editar** | Siempre, con el permiso **Editar inscripciones** | Cambia el **Estado** y las **Notas del administrador**, que la persona puede leer si pide una copia de sus datos. Al cambiar el estado, la **Posición** y **Confirmado el** quedan como con las otras acciones. | Ninguno |
 | **Borrar** | Siempre, con el permiso **Eliminar inscripciones** | Quita la inscripción. Si tenía plaza, pasa al primero de la lista de espera. | Ninguno |
 
 **Confirmar**, **Rechazar**, **Mover a lista de espera** y **Borrar** piden confirmación antes de hacer nada. Quien sube de la lista de espera a una plaza recibe "¡Plaza disponible en (evento)!". Los correos salen si están activados en la configuración del módulo. El de rechazo no tiene ajuste y sale siempre, también con **Rechazar seleccionados**.

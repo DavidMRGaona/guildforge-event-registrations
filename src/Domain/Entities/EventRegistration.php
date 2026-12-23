@@ -155,6 +155,7 @@ final class EventRegistration
 
         $this->state = RegistrationState::WaitingList;
         $this->position = $position;
+        $this->confirmedAt = null;
     }
 
     /**
@@ -188,6 +189,35 @@ final class EventRegistration
         }
 
         $this->state = RegistrationState::Rejected;
+        $this->position = null;
+        $this->confirmedAt = null;
+    }
+
+    /**
+     * What the staff sets by hand, from any state to any other: also what no transition allows, such
+     * as bringing back a cancelled one. It starts again as a pending one and goes through the usual
+     * transition, so the place in the line and the dates end as with the panel's actions.
+     *
+     * @param  int  $endOfTheLine  the place it takes if it goes to the waiting list
+     */
+    public function setStateByHand(RegistrationState $state, int $endOfTheLine): void
+    {
+        if ($state === $this->state) {
+            return;
+        }
+
+        $this->state = RegistrationState::Pending;
+        $this->position = null;
+        $this->confirmedAt = null;
+        $this->cancelledAt = null;
+
+        match ($state) {
+            RegistrationState::Pending => null,
+            RegistrationState::Confirmed => $this->confirm(),
+            RegistrationState::WaitingList => $this->moveToWaitingList($endOfTheLine),
+            RegistrationState::Cancelled => $this->cancel(),
+            RegistrationState::Rejected => $this->reject(),
+        };
     }
 
     /**
