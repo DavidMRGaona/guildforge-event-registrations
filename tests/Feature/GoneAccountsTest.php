@@ -217,9 +217,11 @@ final class GoneAccountsTest extends ModuleTestCase
         try {
             $job->handle($this->app->make(EventRegistrationRepositoryInterface::class), $broken, $this->app->make(PublishedEventCheckerInterface::class));
             $this->fail('The job should have failed');
-        } catch (RuntimeException) {
-            $this->assertTrue($gone->refresh()->spot_to_hand_out);
+        } catch (RuntimeException $exception) {
+            $this->assertSame('The database went away', $exception->getMessage());
         }
+
+        $this->assertTrue($gone->refresh()->spot_to_hand_out);
 
         // Even if the person came back meanwhile: the spot is no longer theirs
         $this->account($gone)->restore();
