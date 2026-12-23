@@ -38,7 +38,7 @@ describe('RegistrationForm select field', () => {
             { value: 'M', label: 'M' },
             { value: 'L', label: 'L' },
         ]);
-        expect(select.props('placeholder')).not.toBe('');
+        expect(select.props('placeholder')).toBe('Elige una opción');
 
         const button = form.get('#shirt_size');
         expect(form.get('label[for="shirt_size"]').text()).toContain('Talla de camiseta');

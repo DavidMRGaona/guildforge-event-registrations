@@ -19,6 +19,7 @@ export default {
     },
     eventRegistrationsForm: {
         required: 'Este campo es obligatorio.',
+        choose: 'Elige una opción',
     },
     eventRegistrationsRejection: {
         button: 'Inscripción rechazada',
