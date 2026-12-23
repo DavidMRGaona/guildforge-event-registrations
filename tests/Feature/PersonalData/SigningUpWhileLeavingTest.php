@@ -84,7 +84,7 @@ final class SigningUpWhileLeavingTest extends ModuleTestCase
 
     public function test_an_anonymized_account_cannot_join_the_waiting_list_again(): void
     {
-        $registration = $this->cancelledRegistration();
+        $this->cancelledRegistration();
         $existing = $this->app->make(EventRegistrationRepositoryInterface::class)->findByUserAndEvent($this->user->id, $this->event->id);
         $this->anonymize();
 

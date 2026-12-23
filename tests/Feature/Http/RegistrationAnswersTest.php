@@ -6,8 +6,10 @@ namespace Modules\EventRegistrations\Tests\Feature\Http;
 
 use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
+use Illuminate\Testing\TestResponse;
 use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Models\EventRegistrationConfigModel;
 use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Models\EventRegistrationModel;
+use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Modules\ModuleTestCase;
 
 /**
@@ -64,9 +66,9 @@ final class RegistrationAnswersTest extends ModuleTestCase
 
     /**
      * @param  array<string, string>  $answers
-     * @return \Illuminate\Testing\TestResponse<\Symfony\Component\HttpFoundation\Response>
+     * @return TestResponse<Response>
      */
-    private function signUp(array $answers): \Illuminate\Testing\TestResponse
+    private function signUp(array $answers): TestResponse
     {
         return $this->postJson("/eventos/{$this->event->id}/inscripcion", ['form_data' => $answers]);
     }

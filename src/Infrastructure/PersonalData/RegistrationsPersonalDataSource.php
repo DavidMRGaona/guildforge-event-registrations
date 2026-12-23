@@ -280,7 +280,11 @@ final readonly class RegistrationsPersonalDataSource implements PersonalDataSour
         }
 
         // From where the last one left off: any number of them stays linear
-        for ($copy = $copies[$question] ?? 2; array_key_exists("{$question} ({$copy})", $fields); $copy++);
+        $copy = $copies[$question] ?? 2;
+
+        while (array_key_exists("{$question} ({$copy})", $fields)) {
+            $copy++;
+        }
 
         $copies[$question] = $copy + 1;
 
