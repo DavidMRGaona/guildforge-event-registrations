@@ -20,7 +20,7 @@ Inscripciones a los eventos de GuildForge: aforo, lista de espera con promoción
 
 ## Requisitos
 
-- GuildForge core `^3.117.0` (texto literal de lo que escriben las personas en las líneas fijas de los correos; antes, contenido editable de los correos e «Información para los inscritos»; antes, participantes de un evento para su encuesta; antes, eventos de uso de la analítica del core; antes, clases de botón del core en los enlaces a las encuestas de la ficha de evento; antes, almacenamiento de fechas en UTC, zona horaria de visualización, contrato de encuestas y campo «Encuesta al terminar», calendario personal, perfil público)
+- GuildForge core `^3.117.0` (contrato de datos personales; antes, texto literal de lo que escriben las personas en las líneas fijas de los correos; antes, contenido editable de los correos e «Información para los inscritos»; antes, participantes de un evento para su encuesta; antes, eventos de uso de la analítica del core; antes, clases de botón del core en los enlaces a las encuestas de la ficha de evento; antes, almacenamiento de fechas en UTC, zona horaria de visualización, contrato de encuestas y campo «Encuesta al terminar», calendario personal, perfil público)
 - PHP >= 8.5, Laravel >= 13, Filament 5
 
 El core rechaza el módulo si no se cumplen (`module.json` → `requires`).
@@ -158,8 +158,11 @@ El módulo implementa el contrato de datos personales del core (core#1055) con d
 
 - **Preguntas**: cada inscripción guarda en `form_questions` la etiqueta y el tipo de cada pregunta tal como se leían. Las anteriores a esa columna usan las preguntas actuales del evento, y una que ya no está sale como «Pregunta que ya no está en el formulario». Los nombres de los campos no salen nunca.
 - **Lo borrado no vuelve**: guardar una inscripción o una configuración leída antes de un borrado solo escribe lo que esa operación cambia (`hasNewAnswers()`, `hasNewNotes()`, `hasNewAdminNotes()`, `hasNewNotificationEmail()`). El diálogo de edición del panel no admite notas sobre una cuenta anonimizada (`RegistrationEditor`, bajo el mismo bloqueo de fila que el borrado) y la pestaña **Configuración** solo guarda el email si quien la usa lo cambia.
+- **Altas de una cuenta que se va**: inscribirse, reinscribirse o entrar en la lista de espera toma primero la fila de la cuenta, como el borrado (`RegistrationAccountInterface`), y se rechaza si está desactivada o anonimizada (`403`).
+- **Respuestas**: al inscribirse desde la web solo se guardan las que contestan a un campo del formulario del evento. En la copia, varios valores salen separados por comas y los booleanos como «Sí» y «No».
+- **Eventos retirados**: si quien propuso un evento retira la propuesta, la copia dice «Evento sin publicar», sin su título ni su fecha.
 - **Cola**: las notificaciones que llevan una inscripción, un nombre o una dirección implementan `ShouldBeEncrypted`.
-- **Fuera del contrato**: «Información para los inscritos» y las preguntas del formulario son contenido del evento y no se borran con los datos de una persona. El nombre de alguien escrito en la inscripción de otra persona no se busca.
+- **Fuera del contrato**: «Información para los inscritos» y las preguntas del formulario son contenido del evento y no se borran con los datos de una persona. El nombre de alguien escrito en la inscripción de otra persona no se busca, y una dirección antigua de quien cambió de email no se encuentra en el «Email de notificación».
 
 ### Widget del dashboard
 
