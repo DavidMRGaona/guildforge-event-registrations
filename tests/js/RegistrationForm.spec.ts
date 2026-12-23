@@ -143,3 +143,42 @@ describe('RegistrationForm answers the server refuses', () => {
         expect(submitted(form)).toEqual({ form_data: { nickname: 'Ana', shirt_size: 'M' } });
     });
 });
+
+describe('RegistrationForm colours', () => {
+    const name: CustomField = { name: 'nick', label: 'Apodo', type: 'text', required: true };
+    const diet: CustomField = { name: 'diet', label: 'Dieta', type: 'textarea', required: true };
+
+    it('marks a field in the colour of the site or of the error, never in both', async () => {
+        // Both at once: the one later in the sheet wins, not the one of the error
+        const form = mountForm([name, diet]);
+        const fields = ['#nick', '#diet'].map((id) => form.get(id));
+
+        for (const field of [...fields, form.get('#notes')]) {
+            expect(field.classes()).toEqual(
+                expect.arrayContaining(['focus:outline-hidden', 'focus:ring-2'])
+            );
+            expect(field.classes()).toEqual(
+                expect.arrayContaining(['focus:border-primary-500', 'focus:ring-primary-500'])
+            );
+        }
+
+        await form.get('form').trigger('submit');
+
+        for (const field of fields) {
+            expect(field.classes()).toEqual(
+                expect.arrayContaining(['border-error', 'focus:border-error', 'focus:ring-error'])
+            );
+            expect(field.classes().join(' ')).not.toMatch(/primary-500|border-default/);
+        }
+    });
+
+    it('sends with a button that has a background', () => {
+        const button = mountForm([name]).get('button[type="submit"]');
+
+        expect(button.classes()).toEqual(expect.arrayContaining(['bg-primary', 'text-white']));
+        // While something is missing it is grey, and still has to be read
+        expect(button.classes()).toEqual(
+            expect.arrayContaining(['disabled:bg-muted', 'disabled:text-base-muted'])
+        );
+    });
+});

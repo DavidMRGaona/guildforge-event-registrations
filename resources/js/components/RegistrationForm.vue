@@ -128,8 +128,12 @@ function handleSubmit(): void {
                         :required="field.required"
                         :aria-invalid="errors[field.name] ? 'true' : undefined"
                         :aria-describedby="errors[field.name] ? errorIdOf(field.name) : undefined"
-                        class="w-full rounded-lg border border-default bg-surface px-3 py-2 text-base-primary focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
-                        :class="{ 'border-error': errors[field.name] }"
+                        class="w-full rounded-lg border bg-surface px-3 py-2 text-base-primary focus:outline-hidden focus:ring-2"
+                        :class="
+                            errors[field.name]
+                                ? 'border-error focus:border-error focus:ring-error'
+                                : 'border-default focus:border-primary-500 focus:ring-primary-500'
+                        "
                     />
 
                     <!-- Textarea -->
@@ -141,8 +145,12 @@ function handleSubmit(): void {
                         :aria-invalid="errors[field.name] ? 'true' : undefined"
                         :aria-describedby="errors[field.name] ? errorIdOf(field.name) : undefined"
                         rows="3"
-                        class="w-full rounded-lg border border-default bg-surface px-3 py-2 text-base-primary focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
-                        :class="{ 'border-error': errors[field.name] }"
+                        class="w-full rounded-lg border bg-surface px-3 py-2 text-base-primary focus:outline-hidden focus:ring-2"
+                        :class="
+                            errors[field.name]
+                                ? 'border-error focus:border-error focus:ring-error'
+                                : 'border-default focus:border-primary-500 focus:ring-primary-500'
+                        "
                     ></textarea>
 
                     <!-- Select -->
@@ -192,7 +200,7 @@ function handleSubmit(): void {
                         v-model="notes"
                         rows="2"
                         maxlength="500"
-                        class="w-full rounded-lg border border-default bg-surface px-3 py-2 text-base-primary focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
+                        class="w-full rounded-lg border border-default bg-surface px-3 py-2 text-base-primary focus:border-primary-500 focus:outline-hidden focus:ring-2 focus:ring-primary-500"
                         :placeholder="t('eventRegistrations.fields.notes') + '...'"
                     ></textarea>
                 </div>
@@ -210,7 +218,7 @@ function handleSubmit(): void {
                 <button
                     type="submit"
                     :disabled="!isValid || loading"
-                    class="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-base-muted disabled:text-base-secondary"
+                    class="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 focus:outline-hidden focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 focus:ring-offset-surface disabled:cursor-not-allowed disabled:bg-muted disabled:text-base-muted"
                 >
                     <span v-if="loading" class="flex items-center">
                         <LoadingSpinner class="mr-2" size="sm" color="text-current" />
