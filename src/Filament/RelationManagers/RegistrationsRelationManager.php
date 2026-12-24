@@ -202,7 +202,7 @@ final class RegistrationsRelationManager extends RelationManager
     /**
      * No spreadsheet may run a name as a formula, whatever separator it splits the file by.
      */
-    private function guardedCsvValue(string|int|null $value): string|int|null
+    private function guardedCsvValue(mixed $value): mixed
     {
         return is_string($value) ? FormulaGuard::neutraliseInCsv($value) : $value;
     }
