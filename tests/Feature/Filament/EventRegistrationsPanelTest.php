@@ -369,8 +369,8 @@ final class EventRegistrationsPanelTest extends ModuleTestCase
             'plus' => ['+1+1'],
             'minus' => ['-1+1'],
             'at' => ['@SUM(1;1)'],
-            'tab' => ["\t=1+1"],
-            'carriage return' => ["\r=1+1"],
+            'tab' => ["\t1+1"],
+            'carriage return' => ["\r1+1"],
         ];
     }
 
