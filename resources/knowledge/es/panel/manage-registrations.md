@@ -60,6 +60,8 @@ El aviso final dice cuántas ha cambiado y cuántas se ha saltado, y por qué. A
 
 Pulsa **Exportar**, arriba de la tabla, para descargar `inscripciones-(evento).csv`. Trae todas las inscripciones del evento, también las de cuentas desactivadas, con las columnas **Usuario**, **Email**, **Estado**, **Posición**, **Confirmado el** y **Fecha de inscripción**. Se abre con cualquier hoja de cálculo. El botón solo sale con el permiso **Exportar inscripciones**.
 
+Un texto que empiece por `=`, `+`, `-` o `@`, o que lleve uno de esos signos detrás de una coma o un punto y coma, sale con una comilla delante del signo, para que ninguna hoja de cálculo lo ejecute como una fórmula.
+
 ## Datos personales
 
 Cuando alguien pide una copia de sus datos, salen sus inscripciones con las respuestas del formulario, sus notas y las **Notas del administrador**. Escribe en ellas solo lo necesario y nada sobre otras personas.

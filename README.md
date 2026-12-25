@@ -20,7 +20,7 @@ Inscripciones a los eventos de GuildForge: aforo, lista de espera con promoción
 
 ## Requisitos
 
-- GuildForge core `^3.117.0` (contrato de datos personales; antes, texto literal de lo que escriben las personas en las líneas fijas de los correos; antes, contenido editable de los correos e «Información para los inscritos»; antes, participantes de un evento para su encuesta; antes, eventos de uso de la analítica del core; antes, clases de botón del core en los enlaces a las encuestas de la ficha de evento; antes, almacenamiento de fechas en UTC, zona horaria de visualización, contrato de encuestas y campo «Encuesta al terminar», calendario personal, perfil público)
+- GuildForge core `^3.127.0` (protección de los textos exportados contra fórmulas; antes, contrato de datos personales; antes, texto literal de lo que escriben las personas en las líneas fijas de los correos; antes, contenido editable de los correos e «Información para los inscritos»; antes, participantes de un evento para su encuesta; antes, eventos de uso de la analítica del core; antes, clases de botón del core en los enlaces a las encuestas de la ficha de evento; antes, almacenamiento de fechas en UTC, zona horaria de visualización, contrato de encuestas y campo «Encuesta al terminar», calendario personal, perfil público)
 - PHP >= 8.5, Laravel >= 13, Filament 5
 
 El core rechaza el módulo si no se cumplen (`module.json` → `requires`).
