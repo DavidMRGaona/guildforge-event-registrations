@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\EventRegistrations\Filament\RelationManagers;
 
 use App\Application\Services\TimezoneServiceInterface;
+use App\Application\Spreadsheets\FormulaGuard;
 use App\Filament\Actions\RowDetailsAction;
 use App\Filament\Concerns\HasKnowledgeGuideAction;
 use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
@@ -184,7 +185,7 @@ final class RegistrationsRelationManager extends RelationManager
             ], separator: ';', escape: '');
 
             foreach ($registrations as $registration) {
-                fputcsv($output, array_map($this->neutraliseCsvFormula(...), [
+                fputcsv($output, array_map($this->guardedCsvValue(...), [
                     $registration->user->name ?? __('event-registrations::messages.export.deleted_user'),
                     $registration->user->email ?? '',
                     $registration->state->label(),
@@ -199,15 +200,11 @@ final class RegistrationsRelationManager extends RelationManager
     }
 
     /**
-     * Prefix values a spreadsheet would run as a formula (CSV injection) with a single quote.
+     * No spreadsheet may run a name as a formula, whatever separator it splits the file by.
      */
-    private function neutraliseCsvFormula(mixed $value): mixed
+    private function guardedCsvValue(mixed $value): mixed
     {
-        if (is_string($value) && preg_match('/^[=+\-@\t\r]/', $value) === 1) {
-            return "'".$value;
-        }
-
-        return $value;
+        return is_string($value) ? FormulaGuard::neutraliseInCsv($value) : $value;
     }
 
     public function table(Table $table): Table

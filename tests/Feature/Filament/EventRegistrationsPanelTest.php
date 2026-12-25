@@ -369,8 +369,40 @@ final class EventRegistrationsPanelTest extends ModuleTestCase
             'plus' => ['+1+1'],
             'minus' => ['-1+1'],
             'at' => ['@SUM(1;1)'],
-            'tab' => ["\t=1+1"],
-            'carriage return' => ["\r=1+1"],
+            'tab' => ["\t1+1"],
+            'carriage return' => ["\r1+1"],
+        ];
+    }
+
+    /**
+     * The file uses `;`, but whoever opens it may split it by another separator
+     */
+    #[DataProvider('namesThatSplitIntoFormulas')]
+    public function test_no_cell_of_the_export_is_a_formula_however_it_is_split(string $name, string $guarded): void
+    {
+        $this->registerAttendee(UserModel::factory()->create(['name' => $name, 'email' => 'formula@example.com']));
+
+        foreach ([';', ',', "\t"] as $separator) {
+            foreach ($this->exportedRows($separator) as $row) {
+                foreach ($row as $cell) {
+                    $this->assertDoesNotMatchRegularExpression('/^[ "]*[=+\-@]/', (string) $cell);
+                }
+            }
+        }
+
+        $this->assertSame($guarded, $this->exportedRows()[1][0]);
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function namesThatSplitIntoFormulas(): array
+    {
+        return [
+            'comma' => ['x,=1+1', "x,'=1+1"],
+            'semicolon' => ['x;-1+1', "x;'-1+1"],
+            'tab' => ["x\t+1+1", "x\t'+1+1"],
+            'line break' => ["x\n@SUM(A1)", "x\n'@SUM(A1)"],
         ];
     }
 
@@ -475,11 +507,11 @@ final class EventRegistrationsPanelTest extends ModuleTestCase
     }
 
     /**
-     * The exported file parsed as CSV (`;` separator), without the BOM.
+     * The exported file parsed as CSV, without the BOM.
      *
      * @return list<list<string|null>>
      */
-    private function exportedRows(): array
+    private function exportedRows(string $separator = ';'): array
     {
         $stream = fopen('php://memory', 'r+b');
         $this->assertNotFalse($stream);
@@ -487,7 +519,7 @@ final class EventRegistrationsPanelTest extends ModuleTestCase
         rewind($stream);
 
         $rows = [];
-        while (($row = fgetcsv($stream, separator: ';', escape: '')) !== false) {
+        while (($row = fgetcsv($stream, separator: $separator, escape: '')) !== false) {
             $rows[] = $row;
         }
         fclose($stream);

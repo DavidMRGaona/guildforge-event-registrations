@@ -20,7 +20,7 @@ Inscripciones a los eventos de GuildForge: aforo, lista de espera con promoción
 
 ## Requisitos
 
-- GuildForge core `^3.117.0` (contrato de datos personales; antes, texto literal de lo que escriben las personas en las líneas fijas de los correos; antes, contenido editable de los correos e «Información para los inscritos»; antes, participantes de un evento para su encuesta; antes, eventos de uso de la analítica del core; antes, clases de botón del core en los enlaces a las encuestas de la ficha de evento; antes, almacenamiento de fechas en UTC, zona horaria de visualización, contrato de encuestas y campo «Encuesta al terminar», calendario personal, perfil público)
+- GuildForge core `^3.127.0` (protección de los textos exportados contra fórmulas; antes, contrato de datos personales; antes, texto literal de lo que escriben las personas en las líneas fijas de los correos; antes, contenido editable de los correos e «Información para los inscritos»; antes, participantes de un evento para su encuesta; antes, eventos de uso de la analítica del core; antes, clases de botón del core en los enlaces a las encuestas de la ficha de evento; antes, almacenamiento de fechas en UTC, zona horaria de visualización, contrato de encuestas y campo «Encuesta al terminar», calendario personal, perfil público)
 - PHP >= 8.5, Laravel >= 13, Filament 5
 
 El core rechaza el módulo si no se cumplen (`module.json` → `requires`).
@@ -59,7 +59,7 @@ Al editar un evento aparecen dos pestañas:
 - **Configuración** (siempre visible): opciones de inscripción del evento.
 - **Inscripciones** (visible si las inscripciones están habilitadas o el evento ya tiene inscripciones): listado con filtro por estado y las acciones confirmar, rechazar, mover a lista de espera, editar y eliminar; en bloque, confirmar, rechazar y eliminar.
 
-La acción **Exportar** de la pestaña **Inscripciones** descarga `inscripciones-<slug>.csv` con nombre, email, estado, posición, fecha de confirmación y fecha de inscripción, también de los usuarios desactivados. El archivo va en UTF-8 con BOM para que las hojas de cálculo respeten los acentos y usa `;` como separador (el que espera Excel con la configuración regional española). Los valores que una hoja de cálculo ejecutaría como fórmula (los que empiezan por `=`, `+`, `-`, `@`, tabulador o retorno de carro) se exportan precedidos de un apóstrofo. Solo la ven quienes tienen el permiso `registrations.export`.
+La acción **Exportar** de la pestaña **Inscripciones** descarga `inscripciones-<slug>.csv` con nombre, email, estado, posición, fecha de confirmación y fecha de inscripción, también de los usuarios desactivados. El archivo va en UTF-8 con BOM para que las hojas de cálculo respeten los acentos y usa `;` como separador (el que espera Excel con la configuración regional española). Los valores que una hoja de cálculo ejecutaría como fórmula (los que empiezan por `=`, `+`, `-`, `@`, tabulador o retorno de carro) se exportan precedidos de un apóstrofo. También lo lleva lo que sigue a una coma, un punto y coma, un tabulador o un salto de línea, por si alguien abre el archivo con otro separador. Solo la ven quienes tienen el permiso `registrations.export`.
 
 ### Configuración por evento
 
