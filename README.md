@@ -20,7 +20,7 @@ Inscripciones a los eventos de GuildForge: aforo, lista de espera con promoción
 
 ## Requisitos
 
-- GuildForge core `^3.127.0` (protección de los textos exportados contra fórmulas; antes, contrato de datos personales; antes, texto literal de lo que escriben las personas en las líneas fijas de los correos; antes, contenido editable de los correos e «Información para los inscritos»; antes, participantes de un evento para su encuesta; antes, eventos de uso de la analítica del core; antes, clases de botón del core en los enlaces a las encuestas de la ficha de evento; antes, almacenamiento de fechas en UTC, zona horaria de visualización, contrato de encuestas y campo «Encuesta al terminar», calendario personal, perfil público)
+- GuildForge core `^3.128.0` (textos de los módulos en la política de privacidad; antes, protección de los textos exportados contra fórmulas; antes, contrato de datos personales; antes, texto literal de lo que escriben las personas en las líneas fijas de los correos; antes, contenido editable de los correos e «Información para los inscritos»; antes, participantes de un evento para su encuesta; antes, eventos de uso de la analítica del core; antes, clases de botón del core en los enlaces a las encuestas de la ficha de evento; antes, almacenamiento de fechas en UTC, zona horaria de visualización, contrato de encuestas y campo «Encuesta al terminar», calendario personal, perfil público)
 - PHP >= 8.5, Laravel >= 13, Filament 5
 
 El core rechaza el módulo si no se cumplen (`module.json` → `requires`).
@@ -176,6 +176,10 @@ Inscribirse, cancelar, ascender desde la lista de espera, confirmar, rechazar, m
 ### Widget del dashboard
 
 `RegistrationStatsWidget` muestra los totales de inscripciones confirmadas, en lista de espera y pendientes de todos los eventos. Lo ven los usuarios con el permiso `registrations.view_any`, y se puede ocultar u ordenar desde la configuración del dashboard (**Panel de control**).
+
+### Política de privacidad
+
+Lo que la política de privacidad del sitio dice de las inscripciones está en `src/Infrastructure/Legal/EventRegistrationsPolicyPieces.php` (contrato del core `docs/modules/privacy-policy-pieces.md`), solo en castellano y sin `lang/`. **Si cambia qué datos se guardan, cuánto tiempo o quién los ve, hay que repasar ese texto en el mismo cambio.** `tests/Feature/Legal/PrivacyPolicyPiecesTest.php` compara sus frases con lo que hace el código.
 
 ## Analítica de uso (core ≥ 3.105)
 

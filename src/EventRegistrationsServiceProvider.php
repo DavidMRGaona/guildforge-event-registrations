@@ -9,6 +9,7 @@ use App\Application\Analytics\DTOs\UsageEventDefinitionDTO;
 use App\Application\Authorization\Services\AuthorizationServiceInterface;
 use App\Application\Calendar\Contracts\CalendarAttendanceSourceInterface;
 use App\Application\EventParticipants\Contracts\EventParticipantSourceInterface;
+use App\Application\Legal\Contracts\PrivacyPolicyPiecesInterface;
 use App\Application\Mail\Content\Contracts\EditableMailInterface;
 use App\Application\Mail\DTOs\MailCategoryDTO;
 use App\Application\Mail\Services\MailSubjectMuteServiceInterface;
@@ -63,6 +64,7 @@ use Modules\EventRegistrations\Infrastructure\Activity\EventActivitySource;
 use Modules\EventRegistrations\Infrastructure\Analytics\RegistrationUsage;
 use Modules\EventRegistrations\Infrastructure\Calendar\EventAttendanceSource;
 use Modules\EventRegistrations\Infrastructure\EventParticipants\RegistrationEventParticipantSource;
+use Modules\EventRegistrations\Infrastructure\Legal\EventRegistrationsPolicyPieces;
 use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Models\EventRegistrationConfigModel;
 use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Models\EventRegistrationModel;
 use Modules\EventRegistrations\Infrastructure\Persistence\Eloquent\Repositories\EloquentEventRegistrationConfigRepository;
@@ -523,6 +525,16 @@ final class EventRegistrationsServiceProvider extends ModuleServiceProvider
     public function registerPersonalDataSources(): array
     {
         return [RegistrationsPersonalDataSource::class, NotificationAddressesPersonalDataSource::class];
+    }
+
+    /**
+     * What the privacy policy says about the module (core >= 3.128, core#1278).
+     *
+     * @return array<class-string<PrivacyPolicyPiecesInterface>>
+     */
+    public function registerPrivacyPolicyPieces(): array
+    {
+        return [EventRegistrationsPolicyPieces::class];
     }
 
     /**
