@@ -63,7 +63,7 @@ El texto que es igual en todos los eventos (cómo pagar, normas de la asociació
 
 ## Email de notificación
 
-En **Notificaciones**, el **Email de notificación** recibe un correo cada vez que alguien se inscribe en el evento: dice quién es, con su nombre público y su email, y el estado de su inscripción (confirmada, pendiente o en lista de espera, con su puesto). Sirve para cualquier dirección, por ejemplo la de quien organiza el evento o un buzón compartido de la organización.
+En **Notificaciones**, el **Email de notificación** recibe un correo cada vez que alguien se inscribe en el evento: dice quién es, con su nombre público (o "Participante sin nombre público" si no lo tiene) y su email, y el estado de su inscripción (confirmada, pendiente o en lista de espera, con su puesto). Sirve para cualquier dirección, por ejemplo la de quien organiza el evento o un buzón compartido de la organización.
 
 - El correo no enlaza al panel, porque la dirección puede ser de alguien que no entra en él. La lista completa está en la pestaña **Inscripciones**.
 - Vacío, no se envía nada. Quien gestiona las inscripciones en el panel recibe igualmente el aviso de la campana, que lleva a esa pestaña.

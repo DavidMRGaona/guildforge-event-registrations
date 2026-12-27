@@ -74,7 +74,7 @@ La acción **Exportar** de la pestaña **Inscripciones** descarga `inscripciones
 | Fecha límite de cancelación | Hasta cuándo puede cancelar el usuario; no puede ser posterior al inicio del evento, y sin fecha se puede cancelar hasta el inicio |
 | Requiere confirmación manual | Las inscripciones quedan pendientes hasta que se confirman |
 | Solo socios | Solo pueden inscribirse los socios (rol de socio del core) |
-| Email de notificación | Recibe un aviso con cada inscripción nueva. Se vacía al borrar los datos de esa dirección (ver [Datos personales](#datos-personales-core--3117)) |
+| Email de notificación | Recibe un aviso con cada inscripción nueva, con el nombre público de quien se inscribe (ver [Qué nombre se enseña](#qué-nombre-se-enseña)). Se vacía al borrar los datos de esa dirección (ver [Datos personales](#datos-personales-core--3117)) |
 | Información para los inscritos | Texto con enlaces de hasta 1000 caracteres (columna `confirmation_message`); ver [Información para los inscritos](#información-para-los-inscritos) |
 
 ### Quién es socio
@@ -146,6 +146,19 @@ Cada evento tiene un texto «Información para los inscritos» (generaliza el an
 Cada email a una cuenta (todos menos «Nueva inscripción») deja además un aviso en la campana de la web, con un enlace a `/eventos/<slug>`. Las categorías `event-registrations.registrations` (obligatoria) y `event-registrations.reminders` declaran `site: true`, así que Ajustes de la cuenta muestra «En la web» junto a «Por correo». El aviso se vuelve a comprobar al entregarlo: si el evento ya no está publicado, no se guarda. El asunto es el evento (`event-registrations.event`): silenciarlo en Ajustes de la cuenta o en el pie de un correo calla también sus avisos, y al borrar el evento se olvidan los avisos y los silencios (`MailSubjectMuteServiceInterface::forgetSubject()`).
 
 **A quien gestiona** (#114): cada inscripción nueva (`UserRegisteredToEvent`, listener `NotifyRegistrationManagers`) deja un aviso solo en la web (`NewRegistrationToManageNotification`, categoría opcional `event-registrations.management`, `mail: false`) a quien tiene a la vez `admin.access`, `events.update`, `registrations.view_any` y `registrations.update` (`PermissionHolderFinder::usersWhoCan()`), es decir, a quien puede abrir la pestaña **Inscripciones** del evento a la que enlaza. La categoría solo la ve en Ajustes de la cuenta quien cumple lo mismo, y se vuelve a comprobar al entregar el aviso (también que el evento siga existiendo). Las inscripciones de un evento sin leer se agrupan (`event-registrations.signups:<id>`, «Ana y 4 más se inscribieron en «…»»), con quien se inscribe como `actorId`: nunca se avisa de la propia inscripción. Tampoco de eventos ya terminados. El correo «Nueva inscripción» al email del evento no cambia.
+
+### Qué nombre se enseña
+
+El nombre de la cuenta (`users.name`), que suele ser el nombre y los apellidos reales, es solo para el equipo (#192). Fuera del panel, `RegistrantName` da el nombre público y, sin él, "Participante sin nombre público".
+
+| Dónde | Con nombre público | Sin nombre público |
+|---|---|---|
+| Correo al "Email de notificación" del evento, que puede ser de cualquiera | El nombre público | "Participante sin nombre público" |
+| Campana de quien gestiona inscripciones | El nombre público | El nombre de la cuenta |
+| Pestaña **Inscripciones** del panel y su exportación | El nombre de la cuenta | El nombre de la cuenta |
+| Saludo de los correos a la propia persona | El nombre de la cuenta | El nombre de la cuenta |
+
+`AccountNameNeverShownTest` recorre todas las salidas y falla si vuelve a salir el nombre de la cuenta.
 
 ### Datos personales (core ≥ 3.117)
 

@@ -121,9 +121,7 @@ final class RegistrationMailsMarkdownTest extends ModuleTestCase
     #[DataProvider('values')]
     public function test_the_registrant_and_the_event_are_text_in_the_mail_to_the_notification_address(string $value): void
     {
-        foreach ([['display_name' => $value], ['display_name' => null, 'name' => $value]] as $registrant) {
-            $this->assertLiteral($value, $this->adminMail(registrant: $registrant));
-        }
+        $this->assertLiteral($value, $this->adminMail(registrant: ['display_name' => $value]));
 
         $this->assertLiteral($value, $this->adminMail(event: ['title' => $value]));
     }

@@ -7,6 +7,9 @@ return [
     'navigation' => 'Inscripciones',
     'navigation_group' => 'Contenido',
 
+    // Outside the team, whoever has no public name: the account name never leaves it
+    'no_public_name' => 'Participante sin nombre público',
+
     // States
     'states' => [
         'pending' => 'Pendiente',
@@ -128,7 +131,7 @@ return [
         'members_only_help' => 'Solo pueden inscribirse los socios: los usuarios con el rol de socio elegido en Configuración del sitio → Autenticación.',
         'notifications' => 'Notificaciones',
         'notification_email' => 'Email de notificación',
-        'notification_email_help' => 'Recibe un correo cada vez que alguien se inscribe, con su nombre, su email y el estado de la inscripción. El correo no enlaza al panel.',
+        'notification_email_help' => 'Recibe un correo cada vez que alguien se inscribe, con su nombre público, su email y el estado de la inscripción. El correo no enlaza al panel.',
         'confirmation_message' => 'Información para los inscritos',
         'confirmation_message_help' => 'Qué traer, dónde se entra, cómo contactar… Sale en los correos a quien se inscribe (recibida, confirmada, lista de espera, plaza disponible y recordatorio) y en la página del evento, solo para quien está inscrito (confirmado o en lista de espera) y quien lo organiza. Texto con enlaces, hasta :max caracteres. Quien propuso el evento también puede cambiarla desde la página del evento. No se borra con los datos de una persona.',
         'save' => 'Guardar configuración',

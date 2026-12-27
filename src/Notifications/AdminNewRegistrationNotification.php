@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Modules\EventRegistrations\Notifications;
 
-use App\Domain\Profiles\PublicName;
 use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use App\Notifications\Support\LiteralMailLine;
@@ -15,11 +14,13 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Modules\EventRegistrations\Domain\Entities\EventRegistration;
 use Modules\EventRegistrations\Domain\Enums\RegistrationState;
+use Modules\EventRegistrations\Infrastructure\Services\RegistrantName;
 
 /**
  * The notice to the address typed in the event's «Email de notificación». That address may belong to
  * anybody, often an organiser without panel access, so the email carries no link to the panel
  * (event-registrations#140): whoever manages registrations there gets the bell notice with its link.
+ * For the same reason it never carries the account name, not even without a public one (#192).
  */
 final class AdminNewRegistrationNotification extends Notification implements ShouldBeEncrypted, ShouldQueue
 {
@@ -47,7 +48,7 @@ final class AdminNewRegistrationNotification extends Notification implements Sho
             ]))
             ->greeting(__('event-registrations::messages.emails.admin_greeting'))
             ->line(LiteralMailLine::translated('event-registrations::messages.emails.admin_new_registration_body', [
-                'user' => $this->registrantName(),
+                'user' => RegistrantName::of($this->user),
                 'email' => $this->user->email,
                 'event' => $this->event->title,
             ]));
@@ -83,17 +84,8 @@ final class AdminNewRegistrationNotification extends Notification implements Sho
             'event_title' => $this->event->title,
             'registration_id' => $this->registration->id()->value,
             'user_id' => $this->user->id,
-            'user_name' => $this->registrantName(),
+            'user_name' => RegistrantName::of($this->user),
             'type' => 'admin_new_registration',
         ];
-    }
-
-    /**
-     * The public name, as the bell notice names the registrant; the account name only stands in
-     * when there is none.
-     */
-    private function registrantName(): string
-    {
-        return PublicName::isMissing($this->user->display_name) ? $this->user->name : (string) $this->user->display_name;
     }
 }

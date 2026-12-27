@@ -58,7 +58,7 @@ final readonly class RegistrationQueryService implements RegistrationQueryServic
 
             return RegistrationListItemDTO::fromEntity(
                 $registration,
-                $user?->name,
+                $user instanceof UserModel ? RegistrantName::of($user) : null,
                 $user?->email,
             );
         }, $registrations);
@@ -79,7 +79,7 @@ final readonly class RegistrationQueryService implements RegistrationQueryServic
 
             return RegistrationListItemDTO::fromEntity(
                 $registration,
-                $user?->name,
+                $user instanceof UserModel ? RegistrantName::of($user) : null,
                 $user?->email,
             );
         }, $registrations);
@@ -97,7 +97,7 @@ final readonly class RegistrationQueryService implements RegistrationQueryServic
 
             return RegistrationListItemDTO::fromEntity(
                 $registration,
-                $user?->name,
+                $user instanceof UserModel ? RegistrantName::of($user) : null,
                 $user?->email,
             );
         }, $registrations);
