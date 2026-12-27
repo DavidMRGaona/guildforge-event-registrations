@@ -45,7 +45,11 @@ final class CancellationWindowFrontendTest extends ModuleTestCase
     {
         $source = $this->componentSource();
 
-        $this->assertMatchesRegularExpression('/<button\s+v-if="!showForm"\s/', $source);
+        // Only the open form takes the button's row away, and nothing hides the button inside it
+        $this->assertMatchesRegularExpression(
+            '/<div v-if="!showForm" data-testid="registration-action"[^>]*>\s*<button\s+type="button"\s+:disabled="buttonDisabled"/',
+            $source,
+        );
         $this->assertStringNotContainsString('isCancellationClosed', $source);
     }
 
