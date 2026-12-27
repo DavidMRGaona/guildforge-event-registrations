@@ -53,22 +53,50 @@ function mountButton(initialConfig: RegistrationConfig): VueWrapper {
 }
 
 describe('RegistrationButton help link', () => {
-    it('sits at the end of the participant count', () => {
+    it('sits beside the button, out of the participant count', () => {
         guideVisible.value = true;
         const button = mountButton(config());
 
-        const count = button.get('[data-testid="registration-capacity"]');
-        expect(count.text()).toContain('0 / 12 confirmados');
-        expect(count.find('[data-testid="help-link"]').exists()).toBe(true);
+        const action = button.get('[data-testid="registration-action"]');
+        expect(action.find('button').exists()).toBe(true);
+        expect(action.find('[data-testid="help-link"]').exists()).toBe(true);
+        expect(button.get('[data-testid="registration-capacity"]').text()).toBe(
+            '0 / 12 confirmados'
+        );
         expect(button.findAll('[data-testid="help-link"]')).toHaveLength(1);
     });
 
-    it('keeps a line of its own when there is no count to show', () => {
+    it('stays beside the button when there is no count, and leaves no line below', () => {
         guideVisible.value = true;
         const button = mountButton(config({ max_participants: null, current_participants: 0 }));
 
-        expect(button.find('[data-testid="registration-capacity"]').text()).toBe('?');
+        expect(
+            button.find('[data-testid="registration-action"] [data-testid="help-link"]').exists()
+        ).toBe(true);
+        expect(button.find('[data-testid="registration-capacity"]').exists()).toBe(false);
+    });
+
+    it('goes beside the title of the form while it takes the place of the button', async () => {
+        guideVisible.value = true;
+        page.props = { auth: { user: { id: 'user-1' } } };
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(() => Promise.resolve(new Response(JSON.stringify({ data: null }))))
+        );
+        const field: CustomField = { name: 'size', label: 'Talla', type: 'text', required: false };
+        const button = mountButton(
+            config({ max_participants: null, current_participants: 0, custom_fields: [field] })
+        );
+        await flushPromises();
+
+        await button.get('[data-testid="registration-action"] button').trigger('click');
+
+        expect(button.find('form').exists()).toBe(true);
+        expect(button.find('[data-testid="registration-action"]').exists()).toBe(false);
+        expect(button.get('[data-testid="registration-form-title"]').text()).toBe('Inscribirse?');
+        expect(button.find('[data-testid="registration-capacity"]').exists()).toBe(false);
         expect(button.findAll('[data-testid="help-link"]')).toHaveLength(1);
+        vi.unstubAllGlobals();
     });
 
     it('is left out when the person may not read the guide', () => {

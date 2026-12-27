@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { FormCheckbox, FormSelect } from '@/components/form';
+import HelpLink from '@/components/knowledge/HelpLink.vue';
 import LoadingSpinner from '@/components/ui/LoadingSpinner.vue';
 import { ref, computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -10,11 +11,14 @@ interface Props {
     loading?: boolean;
     /** What the server refused, by field name: shown where the form's own errors are */
     serverErrors?: Record<string, string>;
+    /** The help on registering, beside the title; none for whoever may not read it */
+    guide?: string;
 }
 
 const props = withDefaults(defineProps<Props>(), {
     loading: false,
     serverErrors: () => ({}),
+    guide: undefined,
 });
 
 const emit = defineEmits<{
@@ -102,9 +106,12 @@ function handleSubmit(): void {
 
 <template>
     <div class="rounded-lg border border-default bg-surface p-4 shadow-sm">
-        <h3 class="mb-4 text-lg font-semibold text-base-primary">
-            {{ t('eventRegistrations.register') }}
-        </h3>
+        <div data-testid="registration-form-title" class="mb-4 flex items-center gap-2">
+            <h3 class="text-lg font-semibold text-base-primary">
+                {{ t('eventRegistrations.register') }}
+            </h3>
+            <HelpLink v-if="guide" :guide="guide" class="shrink-0" />
+        </div>
 
         <form @submit.prevent="handleSubmit">
             <!-- Custom fields -->

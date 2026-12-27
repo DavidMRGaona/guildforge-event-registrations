@@ -70,6 +70,7 @@ const gate = useVerificationGate();
 // The help link ends the count line: only rendered when the guide is there for this person
 const HELP_GUIDE = 'event-registrations.sign-up';
 const { isVisible: isGuideVisible } = useKnowledgeVisibility();
+const helpVisible = computed(() => isGuideVisible(HELP_GUIDE));
 // Unique per instance: the reason the button is disabled while the email is not verified
 const verificationNoticeId = useId();
 
@@ -79,6 +80,9 @@ const loading = ref(false);
 const configLoading = ref(!props.initialConfig);
 const error = ref<string | null>(null);
 const showForm = ref(false);
+// The short texts below are centred under the button, not under it and its help: they leave free
+// the room the help takes (its width and the gap)
+const helpBesideButton = computed(() => helpVisible.value && !showForm.value);
 // What the server refused of the form, by field name
 const answerErrors = ref<Record<string, string>>({});
 const showCancelConfirm = ref(false);
@@ -461,32 +465,36 @@ onMounted(async () => {
             :custom-fields="config.custom_fields"
             :loading="loading"
             :server-errors="answerErrors"
+            :guide="helpVisible ? HELP_GUIDE : undefined"
             @submit="handleRegister"
             @cancel="closeForm"
         />
 
-        <!-- Main action button -->
-        <button
-            v-if="!showForm"
-            type="button"
-            :disabled="buttonDisabled"
-            :aria-describedby="describedBy"
-            class="w-full rounded-lg px-6 py-3 text-center font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2"
-            :class="{
-                'bg-primary text-white hover:bg-primary-700 focus:ring-primary-500':
-                    (canRegister || canJoinWaitingList) && verificationReason === null,
-                'bg-error text-white hover:opacity-90 focus:ring-2 focus:ring-primary':
-                    canCancel && verificationReason === null,
-                'cursor-not-allowed bg-muted text-base-muted': buttonDisabled,
-            }"
-            @click="handleClick"
-        >
-            <span v-if="loading" class="flex items-center justify-center">
-                <LoadingSpinner class="mr-2" size="sm" color="text-current" />
-                {{ $t('common.loading') }}
-            </span>
-            <span v-else>{{ buttonText }}</span>
-        </button>
+        <!-- Main action button and, beside it, the help on registering: always in the same place,
+             whether or not there is a count below, and as the help on the event's surveys -->
+        <div v-if="!showForm" data-testid="registration-action" class="flex items-center gap-2">
+            <button
+                type="button"
+                :disabled="buttonDisabled"
+                :aria-describedby="describedBy"
+                class="min-w-0 flex-1 rounded-lg px-6 py-3 text-center font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2"
+                :class="{
+                    'bg-primary text-white hover:bg-primary-700 focus:ring-primary-500':
+                        (canRegister || canJoinWaitingList) && verificationReason === null,
+                    'bg-error text-white hover:opacity-90 focus:ring-2 focus:ring-primary':
+                        canCancel && verificationReason === null,
+                    'cursor-not-allowed bg-muted text-base-muted': buttonDisabled,
+                }"
+                @click="handleClick"
+            >
+                <span v-if="loading" class="flex items-center justify-center">
+                    <LoadingSpinner class="mr-2" size="sm" color="text-current" />
+                    {{ $t('common.loading') }}
+                </span>
+                <span v-else>{{ buttonText }}</span>
+            </button>
+            <HelpLink v-if="helpVisible" :guide="HELP_GUIDE" class="shrink-0" />
+        </div>
 
         <!-- Why the button is disabled while the email is not verified -->
         <p
@@ -509,31 +517,29 @@ onMounted(async () => {
             v-if="showMembersOnlyNotice"
             :id="membersOnlyNoticeId"
             class="mt-2 text-center text-sm text-base-muted"
+            :class="{ 'pr-8': helpBesideButton }"
         >
             {{ $t('eventRegistrationsEligibility.membersOnlyNotice') }}
         </p>
 
-        <!-- Capacity info (out of the limit when there is one) and, at its end, the help on
-             registering for whoever may see the guide; the help keeps the line when there is no count -->
+        <!-- Capacity info (out of the limit when there is one) -->
         <div
-            v-if="(config && showCapacity) || isGuideVisible(HELP_GUIDE)"
+            v-if="config && showCapacity"
             data-testid="registration-capacity"
-            class="mt-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-sm text-base-muted"
+            class="mt-2 text-center text-sm text-base-muted"
+            :class="{ 'pr-8': helpBesideButton }"
         >
-            <span v-if="config && showCapacity">
-                <template v-if="config.max_participants !== null">
-                    {{ config.current_participants }} / {{ config.max_participants }}
-                    {{ $t('eventRegistrations.stats.confirmed').toLowerCase() }}
-                </template>
-                <template v-else>
-                    {{ t('eventRegistrationsCapacity.confirmed', config.current_participants) }}
-                </template>
-                <template v-if="config.waiting_list_enabled && config.current_waiting_list > 0">
-                    · {{ config.current_waiting_list }}
-                    {{ $t('eventRegistrations.states.waitingList').toLowerCase() }}
-                </template>
-            </span>
-            <HelpLink v-if="isGuideVisible(HELP_GUIDE)" :guide="HELP_GUIDE" />
+            <template v-if="config.max_participants !== null">
+                {{ config.current_participants }} / {{ config.max_participants }}
+                {{ $t('eventRegistrations.stats.confirmed').toLowerCase() }}
+            </template>
+            <template v-else>
+                {{ t('eventRegistrationsCapacity.confirmed', config.current_participants) }}
+            </template>
+            <template v-if="config.waiting_list_enabled && config.current_waiting_list > 0">
+                · {{ config.current_waiting_list }}
+                {{ $t('eventRegistrations.states.waitingList').toLowerCase() }}
+            </template>
         </div>
 
         <!-- The event's information for participants: the server sends lines only to whoever is
