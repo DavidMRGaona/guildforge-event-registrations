@@ -52,13 +52,14 @@ final class AdminNewRegistrationNotificationTest extends ModuleTestCase
     #[TestWith(['   '])]
     #[TestWith(["\u{A0}"])]
     #[TestWith(["\t\u{A0}\u{3000} "])]
-    public function test_the_account_name_stands_in_when_there_is_no_public_name(?string $none): void
+    public function test_without_a_public_name_the_account_name_is_not_said(?string $none): void
     {
         $registrant = UserModel::factory()->create(['name' => 'Account Name', 'display_name' => $none]);
 
         $body = implode("\n", $this->mailFor($registrant)->introLines);
 
-        $this->assertStringContainsString('Account Name', $body);
+        $this->assertStringContainsString(__('event-registrations::messages.no_public_name'), $body);
+        $this->assertStringNotContainsString('Account Name', $body);
     }
 
     private function mailFor(UserModel $registrant): MailMessage

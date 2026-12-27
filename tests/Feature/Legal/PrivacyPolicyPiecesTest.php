@@ -32,7 +32,7 @@ final class PrivacyPolicyPiecesTest extends PrivacyPolicyPiecesTestCase
         $this->assertNotContains('event-registrations', $policy->reserveModules);
         $this->assertNotContains('event-registrations', array_map(static fn ($gap): string => $gap->module, $policy->gaps));
 
-        foreach (['<h3>Correo de avisos de quien organiza</h3>', 'Quien recibe los avisos de las inscripciones de un evento, que ve su nombre, su correo y el estado de su inscripción.'] as $said) {
+        foreach (['<h3>Correo de avisos de quien organiza</h3>', 'Quien recibe por correo los avisos de las inscripciones de un evento, que ve su nombre público, si lo tiene, su correo y el estado de su inscripción. Quienes gestionan las inscripciones de la asociación ven el nombre de su cuenta.'] as $said) {
             $this->assertStringContainsString($said, $policy->html);
         }
     }
@@ -57,12 +57,12 @@ final class PrivacyPolicyPiecesTest extends PrivacyPolicyPiecesTestCase
     }
 
     /**
-     * «que ve su nombre, su correo y el estado de su inscripción», and nothing else of what they wrote
+     * «que ve su nombre público, si lo tiene, su correo y el estado de su inscripción», and nothing else of what they wrote
      */
     public function test_the_address_of_the_event_gets_only_what_the_policy_says(): void
     {
         $event = EventModel::factory()->published()->create();
-        $user = UserModel::factory()->create(['name' => 'Ana Roca', 'display_name' => 'Ana Roca', 'email' => 'ana@example.org']);
+        $user = UserModel::factory()->create(['name' => 'Ana Cuenta', 'display_name' => 'Ana Roca', 'email' => 'ana@example.org']);
         $registration = new EventRegistration(
             id: EventRegistrationId::generate(),
             eventId: $event->id,
@@ -78,7 +78,7 @@ final class PrivacyPolicyPiecesTest extends PrivacyPolicyPiecesTestCase
         foreach (['Ana Roca', 'ana@example.org', RegistrationState::Confirmed->label()] as $seen) {
             $this->assertStringContainsString($seen, $mail);
         }
-        foreach (['600123456', 'muletas', 'cuota'] as $kept) {
+        foreach (['Ana Cuenta', '600123456', 'muletas', 'cuota'] as $kept) {
             $this->assertStringNotContainsString($kept, $mail);
         }
     }
