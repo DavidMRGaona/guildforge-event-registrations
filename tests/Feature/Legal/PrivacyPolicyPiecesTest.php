@@ -32,7 +32,7 @@ final class PrivacyPolicyPiecesTest extends PrivacyPolicyPiecesTestCase
         $this->assertNotContains('event-registrations', $policy->reserveModules);
         $this->assertNotContains('event-registrations', array_map(static fn ($gap): string => $gap->module, $policy->gaps));
 
-        foreach (['<h3>Correo de avisos de quien organiza</h3>', 'Quien recibe los avisos de las inscripciones de un evento, que ve su nombre público, si lo tiene, su correo y el estado de su inscripción.'] as $said) {
+        foreach (['<h3>Correo de avisos de quien organiza</h3>', 'Quien recibe por correo los avisos de las inscripciones de un evento, que ve su nombre público, si lo tiene, su correo y el estado de su inscripción. Quienes gestionan las inscripciones de la asociación ven el nombre de su cuenta.'] as $said) {
             $this->assertStringContainsString($said, $policy->html);
         }
     }

@@ -39,7 +39,7 @@ final class EventRegistrationsPolicyPieces extends AbstractPrivacyPolicyPieces
     public function recipients(): array
     {
         return [
-            new PolicyLineDTO('Quien recibe los avisos de las inscripciones de un evento, que ve su nombre público, si lo tiene, su correo y el estado de su inscripción.'),
+            new PolicyLineDTO('Quien recibe por correo los avisos de las inscripciones de un evento, que ve su nombre público, si lo tiene, su correo y el estado de su inscripción. Quienes gestionan las inscripciones de la asociación ven el nombre de su cuenta.'),
         ];
     }
 
